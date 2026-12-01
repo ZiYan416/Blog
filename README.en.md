@@ -31,7 +31,7 @@
 
 **[Visit Jay's Blog](https://www.lunalbl.com/)** · [Articles](https://www.lunalbl.com/post) · [About the author](https://www.lunalbl.com/about)
 
-Explore the public home page, reading experience, responsive layout, and light/dark themes. To try the private editing and administration features, run your own deployment; no public admin account is provided.
+Explore the public home page, reading experience, responsive layout, and light/dark themes. See the [circular theme transition demo and implementation notes (Chinese, with GIF)](https://www.lunalbl.com/post/100022). To try the private editing and administration features, run your own deployment; no public admin account is provided.
 
 ## 📖 Introduction
 
