@@ -31,7 +31,7 @@
 
 **[访问 Jay's Blog](https://www.lunalbl.com/)** · [文章列表](https://www.lunalbl.com/post) · [关于作者](https://www.lunalbl.com/about)
 
-在线站点可体验首页、文章阅读、响应式布局及深浅色主题。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
+在线站点可体验首页、文章阅读、响应式布局及深浅色主题。交互演示与实现详解：[圆形扩散主题切换（含动图）](https://www.lunalbl.com/post/100022)。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
 
 ## 📖 项目简介 (Introduction)
 
