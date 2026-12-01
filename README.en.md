@@ -27,6 +27,12 @@
 
 ---
 
+## 🖥️ Live Preview
+
+**[Visit Jay's Blog](https://www.lunalbl.com/)** · [Articles](https://www.lunalbl.com/post) · [About the author](https://www.lunalbl.com/about)
+
+Explore the public home page, reading experience, responsive layout, and light/dark themes. To try the private editing and administration features, run your own deployment; no public admin account is provided.
+
 ## 📖 Introduction
 
 This is a modern personal blog system built with **Next.js 16 (App Router)** and **Supabase**.
@@ -50,8 +56,19 @@ It is more than just a Content Management System (CMS); it is a digital space fo
 ### 🛡️ Solid Technical Architecture
 - **Full-Stack Type Safety**: TypeScript + Supabase generated types, ensuring end-to-end data safety.
 - **Enterprise-Grade Authentication**: Complete user authentication flow, supporting avatar uploads (with auto-compression and cleanup) and profile management.
-- **High Performance**: Next.js React Server Components (RSC) + Skeleton loading strategies for sub-second responses.
+- **High Performance**: Next.js React Server Components (RSC), server-side Markdown rendering, streamed comments, and on-demand resource loading.
 - **SEO Friendly**: Automatically generates Sitemap, Robots config, and JSON-LD structured data for perfect search engine crawling.
+
+## ⚡ Performance
+
+Server-side Markdown rendering, deferred loading, and explicit server/client module boundaries reduce the client-side resource footprint of public pages.
+
+| Metric | Before | After | Change |
+| :--- | ---: | ---: | ---: |
+| Home page JavaScript (gzip) | 353,499 B | 315,067 B | −10.9% |
+| Article page client-referenced assets (raw) | 8,533,843 B | 574,479 B | −93.3% |
+
+These are comparable build baselines recorded on 2026-08-03, not page load times or a measurement of the current release. See the [performance notes](docs/performance.md) for implementation details and regression criteria.
 
 ## 🛠️ Tech Stack
 
@@ -71,7 +88,7 @@ Requirement: Node.js >= 22.0.0.
 
 ```bash
 git clone https://github.com/ZiYan416/Blog
-cd blog
+cd Blog
 ```
 
 ### 2. Install dependencies
@@ -101,6 +118,18 @@ You can now access `http://localhost:3000` to preview the project.
 ## 🧭 Architecture
 
 Routes and request adapters live in `src/app`, domain code in `src/features`, shared layout/UI in `src/components`, and server/database boundaries in `src/server` and `src/db`. Read the [project structure and module boundaries](docs/architecture.md) before adding or moving code.
+
+## 🧪 Quality Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+Unit and end-to-end testing use Vitest and Playwright respectively. Configure the required services for the test environment before running the checks.
 
 ## 🤝 Contributing
 
