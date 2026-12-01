@@ -27,9 +27,15 @@
 
 ---
 
+## 🖥️ 在线体验 (Live Preview)
+
+**[访问 Jay's Blog](https://www.lunalbl.com/)** · [文章列表](https://www.lunalbl.com/post) · [关于作者](https://www.lunalbl.com/about)
+
+在线站点可体验首页、文章阅读、响应式布局及深浅色主题。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
+
 ## 📖 项目简介 (Introduction)
 
-这是一个基于 **Next.js 16 (App Router)** 和 **Supabase** 构建的现代化 个⼈博客系统。
+这是一个基于 **Next.js 16 (App Router)** 和 **Supabase** 构建的现代化个人博客系统。
 
 它不仅仅是一个内容管理系统（CMS），更是一个注重阅读体验和视觉美感的数字空间。项目融合了极简主义设计风格、流畅的交互动画以及强大的写作工具，旨在为创作者提供最纯粹的表达平台，为读者提供最舒适的阅读环境。
 
@@ -53,6 +59,17 @@
 - **高性能**: Next.js 服务端组件 (RSC)、服务端 Markdown、流式评论与按需资源加载；基线和回归标准见 [页面加载性能与服务端边界](docs/performance.md)。
 - **SEO 友好**: 自动生成 Sitemap、Robots 配置与 JSON-LD 结构化数据，搜索引擎完美抓取。
 
+## ⚡ 性能优化 (Performance)
+
+通过服务端 Markdown 渲染、按需加载和 Server/Client 模块边界治理，减少公开页面的客户端资源负担。
+
+| 指标 | 优化前 | 优化后 | 变化 |
+| :--- | ---: | ---: | ---: |
+| 首页 JavaScript（gzip） | 353,499 B | 315,067 B | −10.9% |
+| 文章详情客户端引用资源（raw） | 8,533,843 B | 574,479 B | −93.3% |
+
+数据为 2026-08-03 记录的同口径构建基线，不代表页面加载时间或当前版本实测结果。实现细节及回归标准见 [性能文档](docs/performance.md)。
+
 ## 🛠️ 技术栈 (Tech Stack)
 
 - **框架**: [Next.js 16](https://nextjs.org/) (App Router)
@@ -71,7 +88,7 @@
 
 ```bash
 git clone https://github.com/ZiYan416/Blog
-cd blog
+cd Blog
 ```
 
 ### 2. 安装依赖
@@ -112,6 +129,18 @@ npm run dev
 - `src/server` / `src/db`：服务端仓储、缓存与数据库类型边界。
 
 新增或移动代码前，请阅读 [项目结构与模块边界](docs/architecture.md)。
+
+## 🧪 开发检查 (Quality Checks)
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+单元测试使用 Vitest，端到端测试使用 Playwright。运行前请按项目环境配置测试所需服务。
 
 ## 🤝 参与贡献 (Contributing)
 
