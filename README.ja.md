@@ -27,6 +27,12 @@
 
 ---
 
+## 🖥️ ライブプレビュー (Live Preview)
+
+**[Jay's Blog を見る](https://www.lunalbl.com/)** · [記事一覧](https://www.lunalbl.com/post) · [作者について](https://www.lunalbl.com/about)
+
+公開サイトではホームページ、記事閲覧、レスポンシブレイアウト、ライト・ダークテーマを体験できます。編集・管理機能を試すには、ご自身の環境にデプロイしてください。公開管理者アカウントは提供していません。
+
 ## 📖 プロジェクト紹介 (Introduction)
 
 これは **Next.js 16 (App Router)** と **Supabase** で構築された、モダンな個人ブログシステムです。
@@ -50,8 +56,19 @@
 ### 🛡️ 堅牢な技術アーキテクチャ
 - **フルスタックの型安全性**: TypeScript + Supabaseの自動生成型により、フロントエンド・バックエンドのデータ安全性を確保。
 - **エンタープライズ級の認証**: パスワードリセット、アバターのアップロード（自動圧縮とクリーンアップ）、プロフィール管理をサポートする完全な認証フロー。
-- **高パフォーマンス**: Next.js React Server Components (RSC) と Skeletonローディング戦略により、高速なレスポンスを実現。
+- **高パフォーマンス**: Next.js React Server Components (RSC)、Markdown のサーバー側レンダリング、コメントのストリーミング、必要に応じたリソース読み込み。
 - **SEO フレンンドリー**: Sitemap、Robots 構成、および JSON-LD 構造化データを自動生成し、検索エンジンでのインデックスを最適化。
+
+## ⚡ パフォーマンス最適化 (Performance)
+
+Markdown のサーバー側レンダリング、遅延読み込み、サーバー・クライアント間の明確なモジュール境界により、公開ページのクライアント側リソースを削減しています。
+
+| 指標 | 最適化前 | 最適化後 | 変化 |
+| :--- | ---: | ---: | ---: |
+| ホームページの JavaScript（gzip） | 353,499 B | 315,067 B | −10.9% |
+| 記事詳細ページのクライアント参照リソース（raw） | 8,533,843 B | 574,479 B | −93.3% |
+
+2026-08-03 に記録された同一条件のビルド基準値です。ページ読み込み時間や現行版の実測値ではありません。実装の詳細と回帰基準は [パフォーマンス文書](docs/performance.md) を参照してください。
 
 ## 🛠️ 技術スタック (Tech Stack)
 
@@ -71,7 +88,7 @@
 
 ```bash
 git clone https://github.com/ZiYan416/Blog
-cd blog
+cd Blog
 ```
 
 ### 2. 依存関係のインストール
@@ -101,6 +118,18 @@ npm run dev
 ## 🧭 プロジェクト構成 (Architecture)
 
 ルートとリクエスト境界は `src/app`、ドメインコードは `src/features`、共有レイアウト/UI は `src/components`、サーバーとデータベースの境界は `src/server` と `src/db` に配置します。コードを追加・移動する前に [プロジェクト構成とモジュール境界](docs/architecture.md) を参照してください。
+
+## 🧪 開発時のチェック (Quality Checks)
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+ユニットテストには Vitest、E2E テストには Playwright を使用します。実行前にテスト環境で必要なサービスを設定してください。
 
 ## 🤝 貢献について (Contributing)
 
