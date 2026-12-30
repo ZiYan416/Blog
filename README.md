@@ -27,9 +27,15 @@
 
 ---
 
+## 🖥️ 在线体验 (Live Preview)
+
+**[访问 Jay's Blog](https://www.lunalbl.com/)** · [文章列表](https://www.lunalbl.com/post) · [关于作者](https://www.lunalbl.com/about)
+
+在线站点可体验首页、文章阅读、响应式布局及深浅色主题。交互演示与实现详解：[圆形扩散主题切换（含动图）](https://www.lunalbl.com/post/100022)。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
+
 ## 📖 项目简介 (Introduction)
 
-本仓库包含 **Suzi Jay 阅读站** 和 **Jay's Blog 经典版**。两站共用 Supabase 中的文章、评论和作者资料。作者在原有 Next.js 后台写作和发布，Astro 把已公开的文章、正文配图和搜索索引构建成静态站。
+本仓库包含 **Suzi Jay 阅读站** 和 **Jay's Blog 经典版**。两站共用 Supabase 中的文章、评论和作者资料。作者在**Next.js 16 (App Router)** 后台写作和发布，Astro 把已公开的文章、正文配图和搜索索引构建成静态站。
 
 本地维护请看[工作台指南](docs/reader.md#本地工作台)。首次运行 `npm run reader:demo` 准备公开素材，之后用 `npm run studio:demo` 同时启动 [管理台](http://127.0.0.1:3100/dashboard) 和 [阅读站](http://127.0.0.1:4322/)。两端共享独立数据，不连接正式账号或发布服务。在[访问统计](http://127.0.0.1:3100/dashboard/stats)查看新版阅读站的匿名汇总。支持本地 [MCP 送审](docs/ai-publishing.md)，新稿和修订由站长在后台核对后发布。
 
@@ -55,6 +61,17 @@
 - **高性能**: Next.js 服务端组件 (RSC)、服务端 Markdown、流式评论与按需资源加载；基线和回归标准见 [页面加载性能与服务端边界](docs/performance.md)。
 - **SEO 友好**: 自动生成 Sitemap、Robots 配置与 JSON-LD 结构化数据，搜索引擎完美抓取。
 
+## ⚡ 性能优化 (Performance)
+
+通过服务端 Markdown 渲染、按需加载和 Server/Client 模块边界治理，减少公开页面的客户端资源负担。
+
+| 指标 | 优化前 | 优化后 | 变化 |
+| :--- | ---: | ---: | ---: |
+| 首页 JavaScript（gzip） | 353,499 B | 315,067 B | −10.9% |
+| 文章详情客户端引用资源（raw） | 8,533,843 B | 574,479 B | −93.3% |
+
+数据为 2026-08-03 记录的同口径构建基线，不代表页面加载时间或当前版本实测结果。实现细节及回归标准见 [性能文档](docs/performance.md)。
+
 ## 🛠️ 技术栈 (Tech Stack)
 
 - **阅读站** 使用 [Astro](https://astro.build/) 静态生成。
@@ -74,7 +91,7 @@
 
 ```bash
 git clone https://github.com/ZiYan416/Blog
-cd blog
+cd Blog
 ```
 
 ### 2. 安装依赖
@@ -122,6 +139,18 @@ npm run reader:dev
 - `src/server` / `src/db`：服务端仓储、缓存与数据库类型边界。
 
 新增或移动代码前，请阅读 [项目结构与模块边界](docs/architecture.md)。
+
+## 🧪 开发检查 (Quality Checks)
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+单元测试使用 Vitest，端到端测试使用 Playwright。运行前请按项目环境配置测试所需服务。
 
 ## 🤝 参与贡献 (Contributing)
 
