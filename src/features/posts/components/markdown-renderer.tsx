@@ -14,15 +14,19 @@ import { CodeBlockShell } from '@/features/posts/components/code-block-shell'
 import { extractCodeBlockLanguage } from '@/features/posts/code-block-language'
 import { LinkFavicon } from '@/features/posts/components/link-favicon'
 import { MarkdownCopyController } from '@/features/posts/components/markdown-copy-controller'
+import type { Element, Root } from 'hast'
+import { visitReadingLinks } from '../reading-links'
 import type { Schema } from 'hast-util-sanitize'
 import { common } from 'lowlight'
 import powershell from 'highlight.js/lib/languages/powershell'
 import { getHighResolutionImageUrl } from '@/features/posts/image-url'
+import { resolveImgBedUrl } from '@/lib/image-hosts'
 import { normalizeMarkdownBlockBoundaries } from '@/features/posts/markdown-normalization'
 import { MarkdownImageLightbox } from '@/features/posts/components/markdown-image-lightbox'
 
 interface MarkdownRendererProps {
   content: string
+  readingPreview?: boolean
 }
 
 const MARKDOWN_ARTICLE_ID = 'markdown-article-content'
@@ -66,7 +70,13 @@ const articleHighlightLanguages = {
   powershell,
 }
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+function previewLinks() {
+  return (tree: Root) => visitReadingLinks(tree, (node, host) => {
+    if (!host) node.properties['data-hide-icon'] = true
+  })
+}
+
+export function MarkdownRenderer({ content, readingPreview }: MarkdownRendererProps) {
   const normalizedContent = normalizeMarkdownBlockBoundaries(content)
 
   return (
@@ -81,6 +91,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             rehypeRaw,
             [rehypeSanitize, markdownSchema],
             rehypeSlug,
+            ...(readingPreview ? [previewLinks] : []),
             [rehypeHighlight, {
               aliases: {
                 powershell: ['pwsh', 'ps1'],
@@ -546,7 +557,8 @@ function MarkdownImage({
 
   if (typeof src !== 'string' || !src) return null
 
-  const displaySrc = getHighResolutionImageUrl(src)
+  const imageSrc = resolveImgBedUrl(src)
+  const displaySrc = getHighResolutionImageUrl(imageSrc)
 
   return (
     // The intrinsic size of a native image lets CSS shrink large assets without
@@ -559,7 +571,7 @@ function MarkdownImage({
       loading={loading}
       decoding={decoding}
       className={['markdown-article-image', className].filter(Boolean).join(' ')}
-      data-original-src={displaySrc !== src ? src : undefined}
+      data-original-src={displaySrc !== imageSrc ? imageSrc : undefined}
       data-markdown-lightbox="true"
       tabIndex={0}
       title={props.title || '点击查看大图'}
@@ -582,26 +594,25 @@ function MarkdownTable({
 }
 
 function MarkdownLink({
-  node: _node,
+  node,
   href = '',
   children,
   ...props
-}: ComponentPropsWithoutRef<'a'> & { node?: unknown }) {
-  void _node
+}: ComponentPropsWithoutRef<'a'> & { node?: Element }) {
   const isExternal = /^(?:https?:)?\/\//i.test(href)
-  const hasImage = Children.toArray(children).some(
+  const hideIcon = node?.properties['data-hide-icon'] || Children.toArray(children).some(
     (child) => isValidElement(child) && child.type === 'img',
   )
 
   return (
     <a
       {...props}
-      href={href}
+      href={resolveImgBedUrl(href)}
       target={isExternal ? '_blank' : props.target}
       rel={isExternal ? 'noopener noreferrer' : props.rel}
     >
-      {!hasImage ? <LinkFavicon href={href} className="markdown-link__favicon" /> : null}
-      {!hasImage ? (
+      {!hideIcon ? <LinkFavicon href={href} className="markdown-link__favicon" /> : null}
+      {!hideIcon ? (
         <span data-copy-exclude="true" aria-hidden="true">
           {"\u2060"}
         </span>

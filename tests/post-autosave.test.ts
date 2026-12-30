@@ -157,4 +157,14 @@ describe("post autosave localStorage fallback", () => {
     await expect(deletePostAutosave(record.scope)).resolves.toBe(true)
     await expect(loadPostAutosave(record.scope)).resolves.toBeNull()
   })
+
+  it("a publishing tab cannot erase an unrelated or newer browser copy", async () => {
+    const draft = createRecord()
+    const newer = { ...draft, snapshot: { ...draft.snapshot, content: "另一页继续写" } }
+    expect(await savePostAutosave(newer)).toBe(true)
+    expect(await deletePostAutosave(draft.scope, draft)).toBe(false)
+    expect((await loadPostAutosave(draft.scope))?.snapshot.content).toBe("另一页继续写")
+    expect(await deletePostAutosave(draft.scope, newer)).toBe(true)
+    expect(await loadPostAutosave(draft.scope)).toBeNull()
+  })
 })

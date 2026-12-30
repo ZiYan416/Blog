@@ -1,0 +1,19 @@
+---
+import Directory from './Directory.astro'
+import { localPath, text, type Locale } from '../lib/i18n'
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const t = text[locale]
+---
+<section class="missing">
+  <Directory title={t.missingTitle} icon="missing" count="404"><p>{t.missingHint}</p></Directory>
+  <div class="directory-links">
+    <a href={localPath(locale,'/')}>← {t.backHome}</a>
+    <a href={localPath(locale,'/post/')}>{t.all} →</a>
+    <a href={localPath(locale,'/search/')}>{t.search} →</a>
+  </div>
+</section>
+<style>
+  .missing{padding-block:clamp(20px,10vh,120px);max-width:700px;margin:auto}
+  .directory-links{border-top:1px solid var(--line);padding-top:15px}
+</style>

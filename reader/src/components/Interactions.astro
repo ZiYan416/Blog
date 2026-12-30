@@ -1,0 +1,126 @@
+---
+import { config } from '../lib/site'
+
+import { text, type Locale } from '../lib/i18n'
+interface Props { id: number; locale:Locale }
+const { id, locale } = Astro.props
+const t = text[locale]
+const article = config.classic + '/post/' + id
+const panels = [
+  { key: 'comments', label: t.comments, icon: 'M21 11.5a8.7 8.7 0 0 1-9 8.5c-1.55 0-3-.35-4.28-.98L3 20.5l1.46-4.42A8.08 8.08 0 0 1 3 11.5 8.7 8.7 0 0 1 12 3a8.7 8.7 0 0 1 9 8.5ZM8 10h8m-8 4h5' },
+  { key: 'share', label: t.share, icon: 'M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3' },
+  { key: 'tip', label: t.tip, icon: 'M20.8 5.8a5.35 5.35 0 0 0-7.6 0L12 7l-1.2-1.2a5.37 5.37 0 0 0-7.6 7.6L12 21l8.8-7.6a5.37 5.37 0 0 0 0-7.6Z' },
+]
+---
+<section id="comments" aria-label={t.interaction} data-wait={t.wait} data-slow={t.slow} class="interactions"
+  data-interact={config.classic + '/interact/' + id}>
+  <div class="actions" hidden>
+    {panels.map(({ key, label, icon }) => (
+      <button type="button" data-panel={key} aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d={icon}/></svg>
+        {label}
+      </button>
+    ))}
+  </div>
+  <a class="fallback" href={article + '#comments'}>{t.commentClassic} ↗</a>
+  <dialog class="dialog" aria-labelledby="interaction-title">
+    <div class="panel">
+      <div class="head">
+        <span id="interaction-title"></span>
+        <button type="button" class="close" aria-label={t.close} autofocus>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <div class="content">
+        <div class="frame"></div>
+        <p role="status"></p>
+      </div>
+      <div class="controls">
+        <button type="button" class="retry">{t.retry}</button>
+        <a href={article} target="_blank" rel="noopener noreferrer">{t.viewClassic} ↗</a>
+      </div>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-interact]')!
+  const dialog = section.querySelector('dialog')!
+  const frame = dialog.querySelector<HTMLElement>('.frame')!
+  const message = dialog.querySelector<HTMLElement>('[role=status]')!
+  const heading = dialog.querySelector<HTMLElement>('#interaction-title')!
+  const classic = dialog.querySelector('a')!
+  let timeout: number
+
+  function clearPanel() {
+    window.clearTimeout(timeout)
+    frame.replaceChildren()
+  }
+
+  function loadPanel() {
+    clearPanel()
+    const panel = dialog.dataset.panel!
+    const theme = document.documentElement.dataset.theme === 'day' ? 'day' : 'night'
+    message.hidden = false
+    message.textContent = section.dataset.wait!
+    const iframe = document.createElement('iframe')
+    iframe.title = heading.textContent!
+    iframe.allow = 'clipboard-write; web-share'
+    iframe.src = section.dataset.interact + '?panel=' + panel + '&theme=' + theme
+    iframe.addEventListener('load', () => {
+      if (!iframe.isConnected) return
+      window.clearTimeout(timeout)
+      message.hidden = true
+    }, { once: true })
+    timeout = window.setTimeout(() => {
+      message.textContent = section.dataset.slow!
+    }, 6000)
+    frame.append(iframe)
+  }
+
+  if (typeof dialog.showModal === 'function') {
+    section.querySelector<HTMLElement>('.actions')!.hidden = false
+    section.querySelector<HTMLElement>('.fallback')!.hidden = true
+    section.querySelectorAll<HTMLButtonElement>('button[data-panel]').forEach(button => {
+      button.addEventListener('click', () => {
+        const panel = button.dataset.panel!
+        dialog.dataset.panel = panel
+        heading.textContent = button.textContent!.trim()
+        classic.hash = panel === 'comments' ? 'comments' : ''
+        dialog.showModal()
+        loadPanel()
+      })
+    })
+    dialog.querySelector('.retry')!.addEventListener('click', loadPanel)
+    dialog.querySelector('.close')!.addEventListener('click', () => dialog.close())
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close()
+    })
+    dialog.addEventListener('close', clearPanel)
+  }
+</script>
+
+<style>
+  .interactions{border-top:1px solid var(--line);margin-top:clamp(40px,5vw,72px);padding:18px 0;color:var(--text)}
+  .actions,.head,.controls{display:flex;align-items:center}
+  .actions{gap:clamp(20px,5vw,42px);font-size:17px}
+  .actions button,.fallback,.controls a,.controls button{min-height:44px;display:inline-flex;align-items:center}
+  .actions button:first-child{margin-right:auto}
+  .actions svg,.fallback,.controls a{color:var(--accent)}
+  .panel{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(740px,88dvh)}
+  .head,.controls{justify-content:space-between;padding:0 clamp(16px,3vw,26px)}
+  .head{font-size:21px;border-bottom:1px solid var(--line);min-height:60px}
+  .close{width:44px;height:44px;margin-right:-10px;color:var(--muted)}
+  .content{position:relative}
+  .frame,.content p{position:absolute;inset:0}
+  .frame :global(iframe){display:block;width:100%;height:100%;border:0}
+  .content p{display:grid;place-items:center;background:var(--paper);color:var(--muted);padding:24px;text-align:center;pointer-events:none}
+  .controls{border-top:1px solid var(--line);font-size:15px;color:var(--muted);min-height:54px}
+  @media(max-width:480px){
+    .actions{gap:20px;font-size:16px}
+    .actions button{gap:6px}
+    .actions svg{width:18px}
+    .head{font-size:19px;min-height:52px}
+    .controls{min-height:46px}
+  }
+</style>

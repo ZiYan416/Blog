@@ -1,0 +1,24 @@
+.review-queue h2 { font: 23px/1.5 var(--face); }
+.queue-refresh, .queue-tabs, .queue-meta, .queue-item, .queue-tools, .queue-tools :is(button, a) {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.queue-refresh, .queue-tools :is(button, a) { min-height: 40px; font-size: 14px; color: var(--muted-ink); }
+.queue-refresh:hover, .queue-tools :is(button, a):hover { color: var(--rust); }
+.queue-tabs { gap: 25px; border-bottom: 1px solid var(--rule); color: var(--muted-ink); font-size: 15px; }
+.queue-tabs a { padding: 10px 0; margin-bottom: -1px; border-bottom: 2px solid transparent; }
+.queue-tabs a[aria-current] { color: var(--rust); border-bottom-color: currentColor; }
+.queue-item { justify-content: space-between; gap: 12px 32px; padding: 26px 0; border-bottom: 1px solid var(--rule); }
+.queue-item > div:first-child { flex: 1 1 370px; min-width: 0; overflow-wrap: anywhere; }
+.queue-meta { color: var(--muted-ink); font-size: 13px; gap: 8px 16px; margin-bottom: 8px; }
+.queue-meta span, .review-queue .queue-alert { color: var(--rust); }
+.review-queue p { font-size: 14px; color: var(--muted-ink); line-height: 1.8; margin-top: 7px; }
+.queue-tools { gap: 22px; }
+.queue-tools .queue-main { border-radius: 8px; border: 1px solid var(--rule); padding-inline: 14px; color: var(--ink); }
+.queue-empty { text-align: center; max-width: 370px; margin: 12vh auto 0; padding-bottom: 32px; }
+.queue-empty svg { margin: 0 auto 14px; color: var(--rust); }
+@media (max-width: 620px) {
+  .queue-item { padding: 20px 0; }
+  .queue-tools { justify-content: flex-end; flex: 1 0 100%; }
+  .review-queue h2 { font-size: 20px; }
+  .queue-empty { margin-top: 9vh; }
+}

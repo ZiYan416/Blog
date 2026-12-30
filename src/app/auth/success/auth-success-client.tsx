@@ -15,6 +15,14 @@ export default function AuthSuccessClient({ displayName, redirectTo }: AuthSucce
   const { toast } = useToast()
 
   useEffect(() => {
+    if (redirectTo.startsWith('/interact/') && window.BroadcastChannel) {
+      // The callback sets the session cookie in a separate window. Only signal a refresh.
+      const channel = new BroadcastChannel('reader-auth')
+      channel.postMessage('signed-in')
+      channel.close()
+      window.close()
+    }
+
     // Calculate time of day greeting (same as login modal)
     const hour = new Date().getHours()
     let greeting = '你好'

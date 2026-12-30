@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
 import { SafeImage } from '@/components/ui/safe-image'
 import { getPostPath } from '@/features/posts/post-path'
+import { showReaderBuildNotice } from '@/features/admin/reader-build-notice'
 
 export interface Post {
   id: string
@@ -58,6 +59,7 @@ function FeaturedToggle({ id, isFeatured }: { id: string, isFeatured: boolean })
         title: !featured ? "已设为精选" : "已取消精选",
         description: !featured ? "该文章将在首页精选栏目展示" : "该文章已从首页移除",
       })
+      showReaderBuildNotice(result.readerBuild)
     } catch (error: unknown) {
       toast({
         title: "操作失败",

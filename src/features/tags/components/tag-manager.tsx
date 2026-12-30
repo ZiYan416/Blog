@@ -29,6 +29,7 @@ import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 import { getTagStyles } from "@/lib/tag-color"
+import { showReaderBuildNotice } from "@/features/admin/reader-build-notice"
 
 interface TagItem {
   id: string
@@ -124,6 +125,7 @@ export function TagManager({ initialTags }: TagManagerProps) {
         title: "标签更新成功",
         description: `“${name}” 已更新。`,
       })
+      showReaderBuildNotice(result.readerBuild)
       setIsEditOpen(false)
       setCurrentTag(null)
       setNewTagName("")
@@ -159,6 +161,7 @@ export function TagManager({ initialTags }: TagManagerProps) {
         title: "标签删除成功",
         description: `“${tag.name}” 已删除。`,
       })
+      showReaderBuildNotice(result.readerBuild)
       setTagToDelete(null)
       await fetchTags()
     } catch (error) {

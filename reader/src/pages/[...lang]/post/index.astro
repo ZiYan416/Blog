@@ -1,0 +1,7 @@
+---
+import Index from '../../../components/Index.astro'
+import { routes, type Locale } from '../../../lib/i18n'
+export const getStaticPaths = routes
+interface Props { locale: Locale }
+---
+<Index locale={Astro.props.locale} />

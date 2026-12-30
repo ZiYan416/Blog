@@ -1,3 +1,4 @@
+import { activePostFilter } from '@/server/post-archives'
 import { createClient } from '@/lib/supabase/server'
 import { buildPostSearchFilter, getValidationMessage, postListQuerySchema } from '@/lib/validation'
 import { NextResponse, type NextRequest } from 'next/server'
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
 
   // Start the query with the correct select statement
   // Note: We assign it to 'postQuery' to avoid type issues with reassigning 'query'
-  let postQuery = supabase.from('posts').select(selectString, { count: 'exact' })
+  let postQuery = supabase.from('posts').select(selectString, { count: 'exact' }).match(await activePostFilter())
 
   // Visibility is enforced by posts RLS: the public sees published posts and
   // administrators see all posts. Avoid duplicating authorization in filters.

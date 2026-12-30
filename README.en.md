@@ -27,20 +27,22 @@
 
 ---
 
+## 🖥️ Live Preview
+
+**[Suzi Jay Blog](https://blog.suzijay.com/en/)** · [Articles](https://blog.suzijay.com/en/post/) · [Archive](https://blog.suzijay.com/en/archive/) · [Classic](https://classic.suzijay.com/) · [Maintenance](docs/MAINTENANCE.md)
+
+Explore the public home page, reading experience, responsive layout, and light/dark themes. See the [circular theme transition demo and implementation notes (Chinese, with GIF)](https://www.lunalbl.com/post/100022). To try the private editing and administration features, run your own deployment; no public admin account is provided.
+
 ## 📖 Introduction
 
-This is a modern personal blog system built with **Next.js 16 (App Router)** and **Supabase**.
-
-It is more than just a Content Management System (CMS); it is a digital space focused on reading experience and visual aesthetics. The project combines minimalist design, smooth interactive animations, and powerful writing tools, aiming to provide creators with the purest platform for expression and readers with the most comfortable environment.
+This repository contains the Astro reading site, the Next.js 16 classic site and the writing dashboard. Both sites share posts and comments in Supabase. The owner can publish, revise and archive articles in the dashboard. Archived posts retain their public URLs and discussions.
 
 ## ✨ Features
 
-### 🎨 Ultimate Visual Experience
-- **Modern Design**: Built with the shadcn/ui component library, combined with Glassmorphism effects for a clean and transparent interface.
-- **Responsive Interactions**: Perfectly adapted for mobile and desktop, including elegant side menus and swipe gestures.
-- **Dark Mode**: Flawless system-level dark mode support, easy on the eyes and visually stunning.
-- **Typography Aesthetics**: Integrates **Noto Serif SC** to bring print-like reading quality to titles and literary content.
-- **Fluid Animations**: Page transitions, splash screens, and micro-interactions powered by Framer Motion.
+### 🎨 Reading
+- Browse in Chinese, English or Japanese. Posts without a translation open in the original Chinese.
+- Search by text, year or tag. The static build includes article images, covers, fonts and search indexes.
+- Switch paper and dark coffee themes, follow the current section in the desktop outline or open the compact outline on mobile.
 
 ### ✍️ Powerful Writing System
 - **Dual-Mode Editor**: Built on Tiptap, supporting seamless two-way switching between **WYSIWYG** and **Markdown Source**.
@@ -49,9 +51,20 @@ It is more than just a Content Management System (CMS); it is a digital space fo
 
 ### 🛡️ Solid Technical Architecture
 - **Full-Stack Type Safety**: TypeScript + Supabase generated types, ensuring end-to-end data safety.
-- **Enterprise-Grade Authentication**: Complete user authentication flow, supporting avatar uploads (with auto-compression and cleanup) and profile management.
-- **High Performance**: Next.js React Server Components (RSC) + Skeleton loading strategies for sub-second responses.
+- **Accounts** — The owner manages content. Readers can sign in with GitHub or email to comment.
+- **High Performance**: Next.js React Server Components (RSC), server-side Markdown rendering, streamed comments, and on-demand resource loading.
 - **SEO Friendly**: Automatically generates Sitemap, Robots config, and JSON-LD structured data for perfect search engine crawling.
+
+## ⚡ Performance
+
+Server-side Markdown rendering, deferred loading, and explicit server/client module boundaries reduce the client-side resource footprint of public pages.
+
+| Metric | Before | After | Change |
+| :--- | ---: | ---: | ---: |
+| Home page JavaScript (gzip) | 353,499 B | 315,067 B | −10.9% |
+| Article page client-referenced assets (raw) | 8,533,843 B | 574,479 B | −93.3% |
+
+These are comparable build baselines recorded on 2026-08-03, not page load times or a measurement of the current release. See the [performance notes](docs/performance.md) for implementation details and regression criteria.
 
 ## 🛠️ Tech Stack
 
@@ -65,13 +78,13 @@ It is more than just a Content Management System (CMS); it is a digital space fo
 
 ## 🚀 Quick Start
 
-Requirement: Node.js >= 22.0.0.
+Requirement: Node.js >= 22.22.0.
 
 ### 1. Clone the repository
 
 ```bash
 git clone https://github.com/ZiYan416/Blog
-cd blog
+cd Blog
 ```
 
 ### 2. Install dependencies
@@ -79,7 +92,7 @@ cd blog
 It is recommended to use `npm`:
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 3. Configure environment variables
@@ -87,7 +100,7 @@ npm install
 Copy `.env.local.example` to `.env.local` and fill in your Supabase configuration:
 
 ```bash
-cp .env.local.example .env.local
+test -e .env.local || cp .env.local.example .env.local
 ```
 
 ### 4. Start the development server
@@ -96,11 +109,27 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-You can now access `http://localhost:3000` to preview the project.
+Open the classic site at [localhost:3000](http://localhost:3000). In a second terminal, run `npm run reader:dev` for [localhost:4321](http://localhost:4321). The reader requires at least one published post. See the [reader guide](docs/reader.md) for an isolated local workspace and production settings.
 
 ## 🧭 Architecture
 
 Routes and request adapters live in `src/app`, domain code in `src/features`, shared layout/UI in `src/components`, and server/database boundaries in `src/server` and `src/db`. Read the [project structure and module boundaries](docs/architecture.md) before adding or moving code.
+
+## 🧪 Quality Checks
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+npm run studio:check
+npm run reader:build
+npm run reader:verify
+npm run reader:check
+```
+
+Unit and end-to-end testing use Vitest and Playwright respectively. Configure the required services for the test environment before running the checks.
 
 ## 🤝 Contributing
 

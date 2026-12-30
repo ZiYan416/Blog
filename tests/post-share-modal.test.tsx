@@ -50,6 +50,14 @@ describe('PostShareModal', () => {
     vi.unstubAllGlobals()
   })
 
+  it('renders the card directly inside the reader frame without a nested dialog', async () => {
+    renderShareCardPng.mockResolvedValueOnce('data:image/png;base64,preview')
+    render(<PostShareModal embedded post={post} />)
+    expect(await screen.findByRole('img', { name: /分享卡片预览/ })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: '保存高清图片' })).toBeTruthy()
+  })
+
   it('shows a retry state instead of leaving the loading indicator spinning', async () => {
     renderShareCardPng
       .mockRejectedValueOnce(new Error('remote cover blocked'))

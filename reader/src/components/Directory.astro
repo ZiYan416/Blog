@@ -1,0 +1,18 @@
+---
+import Sketch from './Sketch.astro'
+import type { ComponentProps } from 'astro/types'
+import '../styles/index.css'
+interface Props {
+  title:string
+  icon:ComponentProps<typeof Sketch>['name']
+  count?:string
+}
+const { title, icon, count } = Astro.props
+---
+<header class="directory">
+  <div>
+    <h1>{title}{count && <small>{count}</small>}</h1>
+    <slot />
+  </div>
+  <Sketch name={icon} />
+</header>

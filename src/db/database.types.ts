@@ -71,6 +71,7 @@ export interface Database {
           published: boolean
           published_at: string | null
           featured: boolean
+          archived: boolean
           created_at: string
           updated_at: string
           author_id: string | null
@@ -88,6 +89,7 @@ export interface Database {
           published?: boolean
           published_at?: string | null
           featured?: boolean
+          archived?: boolean
           created_at?: string
           updated_at?: string
           author_id?: string | null
@@ -104,6 +106,7 @@ export interface Database {
           published?: boolean
           published_at?: string | null
           featured?: boolean
+          archived?: boolean
           created_at?: string
           updated_at?: string
           author_id?: string | null
@@ -236,10 +239,40 @@ export interface Database {
           },
         ]
       }
+      reader_settings: {
+        Row: { id: boolean; draft: Json; published: Json | null; updated_at: string }
+        Insert: { id?: boolean; draft: Json; published?: Json | null; updated_at?: string }
+        Update: { draft?: Json; published?: Json | null; updated_at?: string }
+        Relationships: []
+      }
+      reader_sections: {
+        Row: {
+          id: string
+          draft: Json
+          published: Json | null
+          updated_at: string
+          published_at: string | null
+        }
+        Insert: {
+          id?: string
+          draft: Json
+          published?: Json | null
+          updated_at?: string
+          published_at?: string | null
+        }
+        Update: {
+          draft?: Json
+          published?: Json | null
+          updated_at?: string
+          published_at?: string | null
+        }
+        Relationships: []
+      }
       comments: {
         Row: {
           id: string
-          post_id: string
+          post_id: string | null
+          is_guestbook: boolean
           user_id: string
           content: string
           approved: boolean
@@ -250,7 +283,8 @@ export interface Database {
         }
         Insert: {
           id?: string
-          post_id: string
+          post_id: string | null
+          is_guestbook?: boolean
           user_id: string
           content: string
           approved?: boolean
@@ -260,7 +294,8 @@ export interface Database {
           updated_at?: string
         }
         Update: {
-          post_id?: string
+          post_id?: string | null
+          is_guestbook?: boolean
           user_id?: string
           content?: string
           approved?: boolean
@@ -292,6 +327,12 @@ export interface Database {
             referencedColumns: ["id"]
           },
         ]
+      }
+      reader_daily: {
+        Row: { day: string; page: string; counts: Record<string, number> }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       stats_snapshots: {
         Row: {
@@ -359,6 +400,14 @@ export interface Database {
       }
     }
     Functions: {
+      read_published_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      list_published_sections: {
+        Args: Record<PropertyKey, never>
+        Returns: { id: string; content: Json; published_at: string }[]
+      }
       calculate_daily_stats: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -376,6 +425,10 @@ export interface Database {
           p_published: boolean
         }
         Returns: Database["public"]["Tables"]["posts"]["Row"][]
+      }
+      record_reader_activity: {
+        Args: { p_page: string; p_keys: string[]; p_read_day: string | null }
+        Returns: { total: number | null; day: string }[]
       }
       increment_post_view: {
         Args: { post_slug: string }
@@ -396,6 +449,17 @@ export interface Database {
           tag_slugs: string[]
         }
         Returns: undefined
+      }
+      set_post_archive: {
+        Args: { p_ids: string[]; p_archived: boolean }
+        Returns: undefined
+      }
+      update_reviewed_post: {
+        Args: Database["public"]["Functions"]["update_post_with_tags"]["Args"] & {
+          p_post_id: string
+          p_expected_updated_at: string
+        }
+        Returns: Database["public"]["Tables"]["posts"]["Row"][]
       }
       update_post_with_tags: {
         Args: {

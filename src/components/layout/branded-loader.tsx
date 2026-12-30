@@ -9,7 +9,7 @@ export function BrandedLoaderVisual() {
           className="branded-loader__halo absolute inset-0 bg-black/5 dark:bg-white/10 rounded-3xl md:rounded-[2rem]"
         />
         <div className="relative z-10 scale-[1.8] md:scale-[2.5]">
-          <Logo size="lg" className="shadow-lg" />
+          <Logo size="lg" className="drop-shadow-lg" />
         </div>
       </div>
       <span className="sr-only">正在准备首屏内容</span>

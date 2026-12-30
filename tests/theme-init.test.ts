@@ -11,8 +11,18 @@ describe('theme initialization', () => {
   })
 
   afterEach(() => {
+    window.history.replaceState(null, '', '/')
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('follows the article theme in a reader panel without changing saved preferences', () => {
+    localStorage.setItem('theme', 'light')
+    window.history.replaceState(null, '', '/interact/100024?panel=comments&theme=night')
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
+    window.eval(THEME_INIT_SCRIPT)
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(localStorage.getItem('theme')).toBe('light')
   })
 
   it('applies the saved dark theme before client hydration', () => {

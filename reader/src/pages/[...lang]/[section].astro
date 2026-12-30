@@ -1,0 +1,57 @@
+---
+import Shell from '../../components/Shell.astro'
+import Directory from '../../components/Directory.astro'
+import Pictures from '../../components/Pictures.astro'
+import PhotoViewer from '../../components/PhotoViewer.astro'
+import Friends from '../../components/Friends.astro'
+import Guestbook from '../../components/Guestbook.astro'
+import { collections, config } from '../../lib/site'
+import { routes, sections, text, localPath, type Locale } from '../../lib/i18n'
+import '../../styles/sections.css'
+export function getStaticPaths() {
+  return routes().flatMap(({params,props}) => sections.map(section => ({
+    params:{ ...params, section }, props:{ ...props, section },
+  })))
+}
+interface Props { locale:Locale; section:typeof sections[number] }
+const { locale, section } = Astro.props
+const t = text[locale]
+const path = '/'+section+'/'
+const samples = { notes:t.sampleNotes, gallery:t.sampleAlbums, friends:t.sampleSites, guestbook:t.sampleGuest }
+const populated = section === 'guestbook' ? config.enabled : collections[section].length > 0
+const showPhotos = section === 'gallery' || (section === 'notes' && collections.notes.some(note => note.images.length))
+---
+<Shell locale={locale} title={t[section]+' · Suzi Jay'} description={t[`${section}Lead`]} path={path}
+  classicPath="/" noindex={config.preview || !populated}>
+  <Directory title={t[section]} icon={section}><p>{t[`${section}Lead`]}</p></Directory>
+  {!config.studio && config.preview && <p class="sample" data-sample>{samples[section]}</p>}
+  {section === 'notes' && <div class="notes">
+    {collections.notes.map((note,i) => (
+      <article id={'note-'+note.id}>
+        <a class="stamp" href={'#note-'+note.id}><time datetime={note.date}>{note.date.replaceAll('-','.')}</time></a>
+        <div>
+          {note.sample && <small class="sample">{t.sampleNotes}</small>}<p lang="zh-CN">{note.text}</p>
+          {note.images.length > 0 && <Pictures locale={locale} images={note.images} first={i===0} compact />}
+          {note.post && <a class="source" href={localPath(locale,'/post/'+note.post)}>{t.source} →</a>}
+        </div>
+      </article>
+    ))}
+  </div>}
+  {section === 'gallery' && collections.gallery.map((album, i) => (
+    <section class="album" id={'album-'+album.id}>
+      {album.sample && <small class="sample">{t.sampleAlbums}</small>}
+      <header>
+        <h2 lang={album.title?'zh-CN':undefined}><a href={'#album-'+album.id}>{album.title || t.covers+' '+String(i+1).padStart(2,'0')}</a></h2>
+        <time class="stamp" datetime={album.date}>{album.date.replaceAll('-','.')}</time>
+      </header>
+      <Pictures locale={locale} images={album.images} first={i===0} />
+    </section>
+  ))}
+  {showPhotos && populated && <PhotoViewer locale={locale} />}
+  {(section === 'notes' || section === 'gallery') && !populated && <div class="vacant">
+    <p>{t[`${section}Empty`]}</p>
+    <a class="source" href={localPath(locale,'/post/')}>{t.all} →</a>
+  </div>}
+  {section === 'friends' && <Friends locale={locale} />}
+  {section === 'guestbook' && <Guestbook locale={locale} />}
+</Shell>

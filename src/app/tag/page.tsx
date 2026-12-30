@@ -40,7 +40,7 @@ export default async function TagsPage() {
       {isAdmin ? (
         <TagManager initialTags={tags} />
       ) : (
-        <TagList tags={tags} />
+        <TagList tags={tags.filter(tag => tag.post_count > 0)} />
       )}
     </div>
   )

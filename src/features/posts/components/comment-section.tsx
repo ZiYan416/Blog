@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { submitComment } from '@/features/comments/actions'
 import type { Comment } from '@/server/repositories/comments'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,7 @@ import { useAuth } from '@/features/auth/components/auth-provider'
 
 interface CommentSectionProps {
   postId: string
+  reader?: boolean
   initialComments: Comment[]
   currentUser?: {
     id: string
@@ -36,6 +37,7 @@ import {
 // 评论表单组件
 function CommentForm({
   postId,
+  reader = false,
   currentUser,
   parentId = null,
   parentAuthor = null,
@@ -43,6 +45,7 @@ function CommentForm({
   onCancel,
 }: {
   postId: string
+  reader?: boolean
   currentUser?: CommentSectionProps['currentUser']
   parentId?: string | null
   parentAuthor?: string | null
@@ -140,7 +143,14 @@ function CommentForm({
         </div>
       )}
 
-      {!currentUser && (
+      {!currentUser && reader && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <LoginModal commentLogin>
+            <Button type="button" variant="outline" className="rounded-full">邮箱登录</Button>
+          </LoginModal>
+        </div>
+      )}
+      {!currentUser && !reader && (
         <div className="flex items-center justify-between gap-3 mb-4 text-sm text-amber-600 dark:text-amber-500 bg-amber-50 dark:bg-amber-950/30 px-4 py-2 rounded-xl border border-amber-200 dark:border-amber-900/50">
           <div className="flex items-center gap-2 min-w-0">
             <User className="w-4 h-4 shrink-0" />
@@ -305,8 +315,16 @@ function CommentItem({
   )
 }
 
-export function CommentSection({ postId, initialComments, currentUser }: CommentSectionProps) {
+export function CommentSection({ postId, initialComments, currentUser, reader }: CommentSectionProps) {
   const { user, profile } = useAuth()
+  useEffect(() => {
+    if (!reader || user || window.self === window.top || !window.BroadcastChannel) return
+    const channel = new BroadcastChannel('reader-auth')
+    channel.onmessage = (event) => {
+      if (event.data === 'signed-in') window.location.reload()
+    }
+    return () => channel.close()
+  }, [reader, user])
   const resolvedUser = currentUser || (user
     ? {
         id: user.id,
@@ -327,7 +345,7 @@ export function CommentSection({ postId, initialComments, currentUser }: Comment
   const totalComments = countComments(initialComments)
 
   return (
-    <div className="mt-8 md:mt-16 pt-8 md:pt-12 border-t border-black/5 dark:border-white/5" id="comments">
+    <div className={reader ? 'p-4 sm:p-7' : 'mt-8 md:mt-16 pt-8 md:pt-12 border-t border-black/5 dark:border-white/5'} id="comments">
       <h3 className="text-xl md:text-2xl font-bold mb-6 md:mb-8 flex items-center gap-2">
         <MessageSquare className="w-5 h-5 md:w-6 md:h-6" />
         评论 ({totalComments})
@@ -335,7 +353,7 @@ export function CommentSection({ postId, initialComments, currentUser }: Comment
 
       {/* 主评论表单 */}
       <div className="mb-8 md:mb-12">
-        <CommentForm postId={postId} currentUser={resolvedUser} />
+        <CommentForm postId={postId} currentUser={resolvedUser} reader={reader} />
       </div>
 
       {/* 评论列表 */}

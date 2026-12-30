@@ -4,6 +4,9 @@ import { useState } from "react"
 import { Link as LinkIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+// The standalone editor only looks up draft links in its bundled icons.
+const localIcons = process.env.NEXT_PUBLIC_LOCAL_LINK_ICONS?.split(",")
+
 interface LinkFaviconProps {
   href: string
   className?: string
@@ -15,6 +18,7 @@ export function getLinkFaviconUrl(href: string) {
   try {
     const url = new URL(href.startsWith("//") ? `https:${href}` : href)
     if (!["http:", "https:"].includes(url.protocol)) return null
+    if (localIcons) return localIcons.includes(url.hostname) ? "/link-icons/" + url.hostname + ".png" : null
 
     return `https://api.freejk.com/gongju/favicon/?url=${encodeURIComponent(url.origin)}`
   } catch {
@@ -27,6 +31,7 @@ export function LinkFavicon({ href, className }: LinkFaviconProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null)
   const failed = !faviconUrl || failedUrl === faviconUrl
+  if (localIcons && failed) return null
 
   return (
     <span

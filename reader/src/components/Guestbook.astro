@@ -1,0 +1,94 @@
+---
+import { config } from '../lib/site'
+import { text, localPath, type Locale } from '../lib/i18n'
+interface Props { locale: Locale; post?: number }
+const { locale, post } = Astro.props
+const t = text[locale]
+const active = config.enabled || config.preview
+---
+{active ? (
+  <section id="book" data-endpoint={config.studio || (config.enabled ? config.classic : undefined)} data-local={config.studio || undefined} data-post={post} data-failure={t.localFailure} data-locale={locale}
+    data-empty={t.noMessages} data-error={t.guestError} data-loading={t.wait} data-slow={t.slow}
+    data-reply={t.reply} data-visitor={t.visitor} data-pending={t.pending} data-sent={t.sent} data-invalid={t.invalidSite}>
+    <noscript><p>{t.needJs}</p></noscript>
+    <form class="compose" hidden>
+      <div class="options">
+        <button type="button" data-mode="message" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 5 15l-2 6 6-2L19 9zm0 0 3-3 4 4-3 3M5 15l4 4"/></svg>{t.write}
+        </button>
+        {!post && <button type="button" data-mode="friend" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 4-4a4.2 4.2 0 0 0-6-1L8 8a4 4 0 0 0 1 7m0 1-4 4a4.2 4.2 0 0 0 6 1l5-5a4 4 0 0 0-1-7M9 15l6-6"/></svg>{t.apply}
+        </button>}
+      </div>
+      <div class="replying" hidden><span></span><button type="button" aria-label={t.cancelReply}>×</button></div>
+      <textarea name="message" aria-label={t.message} placeholder={t.message+'…'} rows="4" maxlength="5000" required></textarea>
+      <fieldset class="application" disabled hidden>
+        <p>{t.friendHelp}</p>
+        <label>{t.siteName}<input name="site" autocomplete="organization" maxlength="80" required /></label>
+        <label>{t.siteUrl}<input name="url" type="url" maxlength="2048" placeholder="https://" required /></label>
+        <label>{t.siteDescription}<input name="description" maxlength="180" required /></label>
+      </fieldset>
+      <div class="submit-row">
+        <p>{config.studio ? t.localModeration : t.moderation}</p>
+        <button type="submit">{config.preview && !config.studio ? t.preview : t.confirm} <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+    <p role="status" id="receipt"></p>
+    <div class="conversation">
+      <p role="status" id="message-state">{config.preview ? t.guestPreview : ''}</p>
+      <button type="button" class="retry" hidden>{t.retry}</button>
+      <div id="thread"></div>
+    </div>
+    <dialog class="dialog" aria-labelledby="confirm-title">
+      <header><h2 id="confirm-title">{config.preview && !config.studio ? t.preview : t.confirm}</h2><button class="close" aria-label={t.close} autofocus>×</button></header>
+      {config.preview ? <div class="local-letter"><blockquote></blockquote>
+          {config.studio ? <div class="submit-row"><p role="status"></p><button type="button" data-local-send>{t.localSubmit}</button></div> : <p>{t.sampleGuest}</p>}</div> :
+        <div class="frame"><p role="status"></p><button type="button" hidden>{t.retry}</button></div>}
+    </dialog>
+  </section>
+) : <div class="vacant"><p>{t.guestbookEmpty}</p><a class="source" href={localPath(locale,'/post/')}>{t.all} →</a></div>}
+<script src="../scripts/guestbook.ts"></script>
+<style>
+  .compose{border-top:1px solid var(--line);padding-top:19px}
+  .options,.options button,.submit-row,.replying,.dialog header{display:flex;align-items:center;gap:12px}
+  .options{gap:26px;margin-bottom:12px;flex-wrap:wrap}
+  .options button{gap:8px;color:var(--muted);height:42px;border-bottom:2px solid transparent}
+  .options button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+  .options svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  textarea,input{background:transparent;box-sizing:border-box;color:var(--ink);display:block;width:100%;padding:9px 13px;font:inherit;line-height:1.85;border:1px solid var(--line);border-radius:5px}
+  textarea{resize:vertical;min-height:130px;max-height:55vh;background:repeating-linear-gradient(transparent,transparent 32px,var(--line) 32px,var(--line) 33px);border:none;border-radius:0;padding:0;line-height:33px;font-size:17px}
+  textarea:focus-visible{outline:none}
+  textarea:focus{box-shadow:inset 0 -1px var(--accent)}
+  textarea::placeholder,input::placeholder{color:var(--muted)}
+  .application{border:0;padding:0;min-width:0;margin:0;display:grid;gap:14px 24px;grid-template-columns:1fr 1fr}
+  .application p,.application label:last-child{grid-column:1/-1}
+  .application label{color:var(--text);font-size:15px;line-height:2}
+  input{margin-top:3px;font-size:16px}
+  .submit-row,.dialog header{justify-content:space-between;gap:12px}
+  .submit-row{margin:18px 0 26px;flex-wrap:wrap}
+  .submit-row button{background:var(--ink);color:var(--paper);font-size:15px;padding:0 18px;min-height:42px;border-radius:6px}
+  .submit-row button:hover{background:var(--accent)}
+  #book p,.replying{color:var(--muted);font-size:14px;line-height:1.85}
+  .replying button,.close{font-size:23px;width:40px;height:40px}
+  .replying span{min-width:0;overflow-wrap:anywhere}
+  .conversation{border-top:1px solid var(--line);padding-top:24px}
+  #receipt:not(:empty){margin:0 0 24px;color:var(--accent)}
+  .dialog{width:min(570px,92vw)}
+  .dialog header{padding:10px 14px 10px 22px;border-bottom:1px solid var(--line)}
+  .dialog h2{font:700 20px/1.5 var(--hand)}
+  .frame :global(iframe){display:block;width:100%;height:200px;max-height:72dvh;border:none}
+  .frame p:not(:empty),.frame button,.local-letter{margin:22px}
+  .local-letter blockquote{font-size:17px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:20px}
+  .retry{min-height:40px;color:var(--accent)}
+  #thread :global(article){border-bottom:1px solid var(--line);padding:16px 0 25px}
+  #thread :global(article article){border:0;border-left:1px solid var(--line);margin:14px 0 0;padding:6px 0 0 clamp(10px,3vw,24px)}
+  #thread :global(header){display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+  #thread :global(time){font:13px var(--mini);color:var(--muted)}
+  #thread :global(p){font-size:16px;color:var(--text);line-height:1.9;white-space:pre-wrap;margin:10px 0 0;overflow-wrap:anywhere}
+  #thread :global(button){color:var(--accent);font-size:14px;min-height:36px}
+  @media(max-width:600px){
+    .application{grid-template-columns:1fr}
+    .options{gap:0 20px}
+    .submit-row button{margin-left:auto}
+  }
+</style>

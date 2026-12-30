@@ -1,0 +1,8 @@
+---
+import Missing from '../../components/Missing.astro'
+import type { Locale } from '../../lib/i18n'
+export function getStaticPaths() {
+  return ['en','ja'].map(language => ({ params:{ language } }))
+}
+---
+<Missing locale={Astro.params.language as Locale} />

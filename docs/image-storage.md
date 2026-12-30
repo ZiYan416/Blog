@@ -5,8 +5,7 @@
 文章正文和封面统一通过博客同源接口 `POST /api/upload-image` 上传。接口先复用
 Supabase 会话确认当前用户是管理员，再在服务端选择存储：
 
-- 配置 `IMGBED_API_TOKEN`：上传到 `https://img.lunalbl.com/upload`，固定使用
-  Hugging Face 通道。
+- 配置 `IMGBED_API_TOKEN` 后，Next.js 向所选图床的 `/upload` 上传，固定使用 Hugging Face 通道。
 - 未配置 `IMGBED_API_TOKEN`：继续上传到现有 Supabase `blog-images` bucket。
 
 浏览器不会获得图床 Token，也不会携带 Token 直接请求图床。头像和收款码仍使用原有
@@ -29,9 +28,10 @@ blog/YYYY/MM/<publicId>
 
 ```env
 IMGBED_API_TOKEN=
+NEXT_PUBLIC_IMGBED_ORIGIN=
 ```
 
-该变量是可选的服务端 Secret：
+`IMGBED_API_TOKEN` 是可选的 Next.js 服务端密钥。静态阅读站不需要上传和删除权限。
 
 - Token 至少需要 CloudFlare-ImgBed 的 `upload` 权限。
 - 若要在文章更新、删除时自动清理图床文件，同一 Token 还需要 `delete` 权限。
@@ -45,9 +45,16 @@ IMGBED_API_TOKEN=
 - Cloudflare Pages/Workers 应将其设为加密 Secret；不要设为前端公开变量。
 - Vercel 或其他 Next.js 托管平台应将其设为仅服务端环境变量。
 
-本仓库使用 Next.js App Router Route Handler，并未包含 Cloudflare Pages 适配器配置。
-如果博客实际部署到 Cloudflare，部署产物必须能够运行 Next.js Route Handler；纯静态导出
-无法提供 `/api/upload-image`。
+上传、引用检查和删除都由 Next.js Route Handler 提供。EdgeOne 上的 Astro 阅读站只发布构建好的文件。
+
+## 图床域名切换
+
+`NEXT_PUBLIC_IMGBED_ORIGIN` 留空时沿用 `https://img.lunalbl.com`。可选的新地址为 `https://img.suzijay.com`。该变量只接受这两个 HTTPS 源地址，在 Next.js 和阅读站构建环境中分别设置。
+
+1. 先确认新域名的证书、存储和文件元数据。用旧文章的 `/file/…` 与 `/blog/…` 路径对照响应内容，检查经典版封面、正文、分享卡片和构建端取图。防盗链要兼顾两个站点和不带 Referer 的构建请求。构建端要求直接返回图片，不能跳转到其他域名或验证页。
+2. 验证新域名的上传及管理接口指向同一批文件。在隔离数据上验证上传、引用保护和删除，再将两站的变量设为新地址并重新构建。
+3. 开关启用后，代码将旧图床下 `/file/` 和 `/blog/` 开头的 HTTPS 地址映射到新主机，保留路径和查询参数。它不会迁移存储、改写数据库，或接管旧域名上的其他链接。原图和源文件需独立备份。
+4. 旧域名到期前做一次无缓存构建，再逐篇检查外部链接。若要回退，先确认切换后新增的图片也可读取。关闭开关不会把已写入的新地址反向改成旧地址。
 
 ## 上传行为
 
@@ -86,13 +93,21 @@ AVIF，因此未配置图床时会对这两种情况给出明确提示。
 }
 ```
 
-客户端只依赖 `url`。服务端只接受 HTTPS 且主机名为 `img.lunalbl.com` 的图床返回地址。
+客户端只依赖 `url`。服务端会检查图床返回地址，归一化后的源必须与当前配置一致。上例使用默认图床。
 
-## 页面加载
+## 静态阅读站的正文图片
 
-托管图片在页面上通过 Next.js 响应式图片优化器按布局宽度输出合适尺寸。可信来源严格限定为：
+构建时，`reader/src/lib/images.ts` 只从当前图床的 `/file/`、`/blog/` 路径和当前 Supabase 项目的 `/storage/v1/object/public/blog-images/` 下载正文图片。请先把需要内嵌的其他来源图片上传到受支持的存储。来源、格式或下载不符合要求时，构建会指出对应文章编号并停止。
 
-- `img.lunalbl.com`；
+读取端的单图限制为 25 MiB，上传限制仍按上节执行。构建保留 WebP 和 GIF，将支持的单帧 JPEG、PNG 等转换为 WebP。处理结果按源地址缓存在 `reader/.cache/images/`，按内容散列发布到 `/media/`，读者直接从阅读站加载。原文件使用不可变地址。替换图片时请上传为新地址，避免沿用旧缓存。
+
+每次成功构建只保留当前公开文章引用的生成图片。旧部署、CDN 缓存和原始存储中的副本有各自的生命周期，撤稿时按[阅读站指南](reader.md)检查。
+
+## 经典版页面加载
+
+经典版封面等资源通过 Next.js 响应式图片优化器按布局宽度输出。正文中的 Markdown 图片直接加载原地址或映射后的地址。优化器的可信来源包括
+
+- 当前配置的图床主机；
 - 当前 `NEXT_PUBLIC_SUPABASE_URL` 的公共 Storage 路径；
 - GitHub 头像；
 - Bing 的 `/th/id/` 图片路径。
@@ -106,7 +121,7 @@ AVIF，因此未配置图床时会对这两种情况给出明确提示。
 
 系统只管理两类文章图片：
 
-1. `img.lunalbl.com` 下 `blog/` 命名空间中的文件；
+1. 当前图床下 `blog/` 命名空间中的文件，含路径前缀为 `/file/blog/` 的地址。启用新域名后，新旧两种地址按相同文件标识核对引用。
 2. 当前 Supabase 项目的 `blog-images` bucket 文件。
 
 外部图片、图床其他目录和头像 bucket 永远不会被自动删除。
@@ -141,7 +156,7 @@ Content-Type: application/json
 
 部署后至少验证：
 
-1. 管理员选择、粘贴和拖拽 PNG/JPEG/WebP，URL 使用 `img.lunalbl.com`。
+1. 启用图床后，管理员选择、粘贴和拖拽 PNG/JPEG/WebP，URL 使用当前图床域名。
 2. 普通访客请求 `/api/upload-image` 得到 `401` 或 `403`。
 3. 无文件、伪造 MIME、超限文件分别得到明确的 `4xx`。
 4. 无 Secret 时图片仍进入 Supabase `blog-images`。

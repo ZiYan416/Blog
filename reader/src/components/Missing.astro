@@ -1,0 +1,35 @@
+---
+import Shell from './Shell.astro'
+import PageFrame from './PageFrame.astro'
+import MissingContent from './MissingContent.astro'
+import { locales, text, type Locale } from '../lib/i18n'
+
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const title = (code:Locale) => '404 · '+text[code].missingTitle+' · Suzi Jay'
+const path = '/404/'
+---
+<Shell {locale} {path} classicPath="/" title={title(locale)} noindex>
+  <MissingContent {locale} />
+  <Fragment slot="variants">
+    {locale === 'zh' && <>
+      {locales.filter(code => code !== 'zh').map(code => (
+        <template id={'missing-'+code} data-title={title(code)}>
+          <PageFrame locale={code} {path} classicPath="/">
+            <MissingContent locale={code} />
+          </PageFrame>
+        </template>
+      ))}
+      <script is:inline>
+        // A static host can serve the same 404.html at every unknown URL.
+        const language = location.pathname.split('/')[1]
+        const variant = document.getElementById('missing-' + language)
+        if (variant instanceof HTMLTemplateElement) {
+          document.documentElement.lang = language
+          document.title = variant.dataset.title
+          document.body.replaceChildren(variant.content)
+        }
+      </script>
+    </>}
+  </Fragment>
+</Shell>

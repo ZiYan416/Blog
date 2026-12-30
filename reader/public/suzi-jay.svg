@@ -1,0 +1,9 @@
+<svg id="ivory" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#f7efdf">
+  <title>Suzi Jay</title>
+  <style>
+    @media (prefers-color-scheme:light) {
+      svg:not(:target) { fill:#241f19; }
+    }
+  </style>
+  <path d="M47 5 3 49 47 93Q8 50 47 5ZM56 5 96 45Q67 46 44 67Q32 36 56 5ZM56 95 96 55Q65 58 49 77Z"/>
+</svg>

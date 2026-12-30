@@ -132,6 +132,7 @@ export function usePostAutosave({
     version: null,
     basePostUpdatedAt,
   })
+  const storedCopy = useRef<PostAutosaveRecord | null>(null)
   const localAcknowledgedHashRef = useRef(initialHash)
   const cloudAcknowledgedHashRef = useRef(initialHash)
   const inFlightRef = useRef(false)
@@ -172,6 +173,7 @@ export function usePostAutosave({
         return false
       }
 
+      storedCopy.current = record
       localAcknowledgedHashRef.current =
         serializePostAutosaveSnapshot(recordSnapshot)
       setSavedAt(now)
@@ -186,14 +188,14 @@ export function usePostAutosave({
   )
 
   const syncCloud = useCallback(
-    async ({ keepalive = false }: { keepalive?: boolean } = {}) => {
+    async ({ keepalive = false, force = false }: { keepalive?: boolean; force?: boolean } = {}) => {
       if (
         !enabled ||
         !hydrated ||
         pausedRef.current ||
         recoveryRef.current ||
         inFlightRef.current ||
-        currentHashRef.current === cloudAcknowledgedHashRef.current ||
+        (!force && currentHashRef.current === cloudAcknowledgedHashRef.current) ||
         (!postId &&
           !isMeaningfulPostAutosaveSnapshot(snapshotRef.current))
       ) {
@@ -274,7 +276,7 @@ export function usePostAutosave({
           return false
         }
 
-        await persistLocal(requestSnapshot)
+        await persistLocal(snapshotRef.current)
         setStatus(isOfflineError(error) ? "offline" : "error")
         return false
       } finally {
@@ -329,6 +331,7 @@ export function usePostAutosave({
         return
       }
 
+      storedCopy.current = local
       const cloudHash = cloud
         ? serializePostAutosaveSnapshot(cloud.snapshot)
         : initialHash
@@ -346,7 +349,7 @@ export function usePostAutosave({
       } else if (local) {
         metadataRef.current = {
           draftId: local.draftId,
-          version: local.version,
+          version: cloudError || cloudUnavailable ? local.version : null,
           basePostUpdatedAt: local.basePostUpdatedAt,
         }
       }
@@ -434,7 +437,8 @@ export function usePostAutosave({
     if (!enabled || !hydrated) return
 
     const flush = () => {
-      void persistLocal()
+      // An untouched tab must not recreate an older revision over a newer publication.
+      if (currentHashRef.current !== localAcknowledgedHashRef.current) void persistLocal()
       void syncCloud({ keepalive: true })
     }
     const handleVisibilityChange = () => {
@@ -532,18 +536,30 @@ export function usePostAutosave({
     setStatus("unsaved")
   }, [])
 
-  const discardRecovery = useCallback(async () => {
-    const currentRecovery = recoveryRef.current
-    setRecovery(null)
+  const removeSavedCopy = useCallback(async ({ draftId, version }: Pick<PostAutosaveRecord, "draftId" | "version">) => {
     generationRef.current += 1
     abortControllerRef.current?.abort()
-    await deletePostAutosave(scope)
-    if (currentRecovery?.record.draftId) {
-      await fetch(
-        `/api/posts/autosave?draftId=${encodeURIComponent(currentRecovery.record.draftId)}`,
-        { method: "DELETE", keepalive: true },
-      ).catch(() => undefined)
+    inFlightRef.current = false
+    const local = storedCopy.current
+    if (version !== null) {
+      const query = new URLSearchParams({ draftId, version: String(version) })
+      try {
+        const result = await fetch("/api/posts/autosave?" + query.toString(), { method: "DELETE", keepalive: true })
+        if (!result.ok) return false
+      } catch (error) {
+        console.warn("草稿清理未完成", error)
+        return false
+      }
     }
+    if (local && !await deletePostAutosave(scope, local)) return false
+    storedCopy.current = null
+    return true
+  }, [scope])
+
+  const discardRecovery = useCallback(async () => {
+    const currentRecovery = recoveryRef.current
+    if (!currentRecovery || !await removeSavedCopy(currentRecovery.record)) return false
+    setRecovery(null)
     metadataRef.current = {
       draftId: createDraftId(),
       version: null,
@@ -553,30 +569,17 @@ export function usePostAutosave({
     cloudAcknowledgedHashRef.current = currentHashRef.current
     setSavedAt(null)
     setStatus("idle")
-  }, [basePostUpdatedAt, scope])
+    return true
+  }, [basePostUpdatedAt, removeSavedCopy])
 
   const clearAutosave = useCallback(async () => {
-    const draftId = metadataRef.current.draftId
-    generationRef.current += 1
-    abortControllerRef.current?.abort()
-    inFlightRef.current = false
-    const localCleared = await deletePostAutosave(scope)
-    let cloudCleared = true
-    try {
-      const response = await fetch(
-        `/api/posts/autosave?draftId=${encodeURIComponent(draftId)}`,
-        { method: "DELETE", keepalive: true },
-      )
-      cloudCleared = response.ok
-    } catch {
-      cloudCleared = false
-    }
+    const cleared = await removeSavedCopy(metadataRef.current)
     localAcknowledgedHashRef.current = currentHashRef.current
     cloudAcknowledgedHashRef.current = currentHashRef.current
     setRecovery(null)
     setStatus("idle")
-    return localCleared && cloudCleared
-  }, [scope])
+    return cleared
+  }, [removeSavedCopy])
 
   return {
     status,

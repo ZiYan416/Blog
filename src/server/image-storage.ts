@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import sharp from "sharp"
 import type { Database } from "@/lib/types"
+import { resolveImgBedUrl } from "@/lib/image-hosts"
 import {
   BLOG_IMAGE_BUCKET,
   extractManagedImageAssets,
@@ -243,7 +244,7 @@ function getValidImgBedUrl(value: unknown) {
   if (typeof value !== "string" || !value.trim()) return undefined
 
   try {
-    const url = new URL(value, IMGBED_ORIGIN)
+    const url = new URL(resolveImgBedUrl(value), IMGBED_ORIGIN)
     const expected = new URL(IMGBED_ORIGIN)
     if (
       url.origin !== expected.origin ||
@@ -510,10 +511,12 @@ async function deleteManagedAsset(
 }
 
 async function getReferencedAssetKeys(supabase: SupabaseClient<Database>) {
-  const { data, error } = await supabase
-    .from("posts")
-    .select("content, cover_image")
-
+  const [posts, revisions, profiles] = await Promise.all([
+    supabase.from("posts").select("content, cover_image"),
+    supabase.from("post_autosaves").select("content, cover_image"),
+    supabase.from("profiles").select("avatar_url"),
+  ])
+  const error = posts.error || revisions.error || profiles.error
   if (error) {
     console.error("Failed to inspect post image references", {
       message: error.message,
@@ -526,12 +529,31 @@ async function getReferencedAssetKeys(supabase: SupabaseClient<Database>) {
   }
 
   const referenced = new Set<string>()
-  for (const post of data || []) {
+  for (const profile of profiles.data ?? []) {
+    for (const asset of extractManagedImageAssets(null, profile.avatar_url)) {
+      referenced.add(getManagedImageKey(asset))
+    }
+  }
+  for (const post of [...(posts.data ?? []), ...(revisions.data ?? [])]) {
     for (const asset of extractManagedImageAssets(
       post.content,
       post.cover_image
     )) {
       referenced.add(getManagedImageKey(asset))
+    }
+  }
+  if (process.env.READER_SECTIONS_ENABLED === "true") {
+    const { listManagedSections } = await import("@/server/repositories/sections")
+    const rows = await listManagedSections(supabase)
+    for (const row of rows) {
+      for (const entry of [row.draft, row.published]) {
+        if (!entry || entry.kind === "friends") continue
+        for (const image of entry.images) {
+          for (const asset of extractManagedImageAssets(null, image.url)) {
+            referenced.add(getManagedImageKey(asset))
+          }
+        }
+      }
     }
   }
   return referenced

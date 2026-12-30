@@ -1,4 +1,5 @@
 import {
+  arePostAutosaveSnapshotsEqual,
   normalizePostAutosaveSnapshot,
   type LocalPostAutosaveRecord,
   type PostAutosaveRecord,
@@ -203,18 +204,33 @@ function writeToIndexedDb(record: LocalPostAutosaveRecord): Promise<void> {
   )
 }
 
-function deleteFromIndexedDb(scope: string): Promise<void> {
+function sameLocalCopy(row: PostAutosaveRecord, expected: PostAutosaveRecord) {
+  return row.draftId === expected.draftId && row.version === expected.version
+    && row.updatedAt === expected.updatedAt && arePostAutosaveSnapshotsEqual(row.snapshot, expected.snapshot)
+}
+
+function deleteFromIndexedDb(scope: string, expected?: PostAutosaveRecord): Promise<boolean> {
   return openDatabase().then(
     (database) =>
       new Promise((resolve, reject) => {
         let transaction: IDBTransaction
         try {
           transaction = database.transaction(POST_AUTOSAVE_STORE_NAME, "readwrite")
-          const request = transaction.objectStore(POST_AUTOSAVE_STORE_NAME).delete(scope)
-          request.onerror = () => reject(request.error || new Error("IndexedDB delete failed"))
+          const store = transaction.objectStore(POST_AUTOSAVE_STORE_NAME)
+          let unchanged = true
+          if (!expected) store.delete(scope)
+          else {
+            // Check and delete in the same transaction, even when a second tab is editing.
+            const read = store.get(scope)
+            read.onsuccess = () => {
+              const row = normalizeLocalRecord(read.result, scope)
+              if (row && !sameLocalCopy(row, expected)) unchanged = false
+              else store.delete(scope)
+            }
+          }
           transaction.oncomplete = () => {
             closeDatabase(database)
-            resolve()
+            resolve(unchanged)
           }
           transaction.onerror = () =>
             reject(transaction.error || new Error("IndexedDB delete transaction failed"))
@@ -269,11 +285,15 @@ function saveToLocalStorage(record: LocalPostAutosaveRecord): boolean {
   }
 }
 
-function deleteFromLocalStorage(scope: string): boolean {
+function deleteFromLocalStorage(scope: string, expected?: PostAutosaveRecord): boolean {
   const storage = getLocalStorage()
   if (!storage) return false
 
   try {
+    if (expected) {
+      const row = loadFromLocalStorage(scope)
+      if (row && !sameLocalCopy(row, expected)) return false
+    }
     storage.removeItem(getPostAutosaveStorageKey(scope))
     return true
   } catch {
@@ -335,21 +355,21 @@ export async function savePostAutosave(
   return saveToLocalStorage(normalized)
 }
 
-export async function deletePostAutosave(scope: string): Promise<boolean> {
+export async function deletePostAutosave(scope: string, expected?: PostAutosaveRecord): Promise<boolean> {
   const normalizedScope = scope.trim()
   if (!normalizedScope) return false
 
   let succeeded = false
   if (canUseIndexedDb()) {
     try {
-      await deleteFromIndexedDb(normalizedScope)
+      if (!await deleteFromIndexedDb(normalizedScope, expected)) return false
       succeeded = true
     } catch {
       // Continue to clear any fallback copy.
     }
   }
 
-  return deleteFromLocalStorage(normalizedScope) || succeeded
+  return deleteFromLocalStorage(normalizedScope, expected) || succeeded
 }
 
 /** Build a persisted record while keeping all fields explicit. */

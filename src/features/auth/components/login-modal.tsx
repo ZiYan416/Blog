@@ -23,12 +23,14 @@ import { Logo } from "@/components/ui/logo"
 interface LoginModalProps {
   children?: React.ReactNode
   redirectTo?: string
+  commentLogin?: boolean
+  locale?: 'zh' | 'en' | 'ja'
 }
 
 type AuthMode = 'login' | 'register' | 'forgot'
 type AuthIntent = 'email' | 'github'
 
-export function LoginModal({ children, redirectTo }: LoginModalProps) {
+export function LoginModal({ children, redirectTo, commentLogin = false, locale = 'zh' }: LoginModalProps) {
   const supabase = createClient()
   const router = useRouter()
   const { toast } = useToast()
@@ -44,8 +46,8 @@ export function LoginModal({ children, redirectTo }: LoginModalProps) {
   // Reset state when modal closes or opens
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
+    setError('')
     if (!open) {
-      setError('')
       setMode('login')
       setEmail('')
       setPassword('')
@@ -105,6 +107,11 @@ export function LoginModal({ children, redirectTo }: LoginModalProps) {
 
         if (error) throw error
 
+        if (commentLogin && window.self !== window.top) {
+          // The reader already shows the signed-in identity next to the submit button.
+          setIsOpen(false)
+          return
+        }
         const { data: { user } } = await supabase.auth.getUser()
 
         let displayName = getAuthDisplayName(user)
@@ -169,13 +176,23 @@ export function LoginModal({ children, redirectTo }: LoginModalProps) {
   const handleGithubSignIn = async () => {
     if (loading) return
 
+    // GitHub authorization must run in a top-level window, outside the reader frame.
+    const embedded = window.self !== window.top
+    const popup = embedded ? window.open('about:blank', '_blank') : null
+    if (embedded && !popup) {
+      setError('浏览器阻止了登录窗口，请允许弹窗后重试，或使用邮箱登录。')
+      return
+    }
+    if (popup) popup.opener = null
+
     setError('')
     setPendingIntent('github')
 
     const destination = getRedirectTarget()
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'github',
       options: {
+        skipBrowserRedirect: embedded,
         redirectTo: buildAuthCallbackUrl(window.location.origin, destination),
         scopes: 'read:user user:email',
         queryParams: {
@@ -185,14 +202,32 @@ export function LoginModal({ children, redirectTo }: LoginModalProps) {
     })
 
     if (error) {
+      popup?.close()
       setError(error.message)
       setPendingIntent(null)
+    } else if (popup) {
+      popup.location.replace(data.url)
+      handleOpenChange(false)
     }
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      {commentLogin && (
+        <Button
+          type="button"
+          className="rounded-full bg-neutral-900 text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-white"
+          onClick={handleGithubSignIn}
+          disabled={loading}
+        >
+          <Github className="mr-1 h-4 w-4" />
+          {pendingIntent === 'github'
+            ? { zh: '正在跳转 GitHub…', en: 'Opening GitHub…', ja: 'GitHub を開いています…' }[locale]
+            : { zh: '用 GitHub 登录后留言', en: 'Sign in with GitHub', ja: 'GitHub でログイン' }[locale]}
+        </Button>
+      )}
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
+      {commentLogin && !isOpen && error && <p role="alert" className="w-full text-sm text-red-500">{error}</p>}
       <DialogContent className="sm:max-w-[425px] p-0 overflow-hidden bg-white/80 dark:bg-black/80 backdrop-blur-xl border-black/5 dark:border-white/10 shadow-2xl rounded-3xl gap-0">
         <div className="p-6 md:p-8 pb-6">
           <DialogHeader className="mb-6 space-y-3">
@@ -213,7 +248,7 @@ export function LoginModal({ children, redirectTo }: LoginModalProps) {
 
           <div className="flex flex-col gap-5">
             {/* Social Login */}
-            {mode !== 'forgot' && (
+            {!commentLogin && mode !== 'forgot' && (
             <div className="flex flex-col gap-5 order-last">
               <div className="relative my-2">
                 <div className="absolute inset-0 flex items-center">
