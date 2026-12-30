@@ -1,0 +1,22 @@
+---
+import Shell from '../../../components/Shell.astro'
+import Directory from '../../../components/Directory.astro'
+import { posts, tags } from '../../../lib/site'
+import '../../../styles/index.css'
+import { text, localPath, routes, tagName, countLabel, type Locale } from '../../../lib/i18n'
+export const getStaticPaths = routes
+interface Props { locale:Locale }
+const { locale } = Astro.props
+const t = text[locale]
+const counts = tags.map(tag => ({
+  ...tag, count: posts.filter(p => p.tags.some(t => t.slug === tag.slug)).length,
+})).sort((a, b) => b.count - a.count)
+---
+<Shell locale={locale} title={t.tags+' · Suzi Jay'} path="/tag/" classicPath="/tag">
+  <Directory title={t.tags} icon="tags" count={String(counts.length)}>
+    <div class="directory-links"><a href={localPath(locale,'/post/')}>← {t.all}</a></div>
+  </Directory>
+  <nav class="tagbar" aria-label={t.tags}>
+    {counts.map(tag => <a href={localPath(locale,'/tag/'+tag.slug)}><span aria-hidden="true">#</span>{tagName(locale,tag.name)}<small>{countLabel(locale,tag.count)}</small></a>)}
+  </nav>
+</Shell>

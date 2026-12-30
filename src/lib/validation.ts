@@ -74,7 +74,7 @@ export const postListQuerySchema = z.object({
 });
 
 export const commentSubmissionSchema = z.object({
-  postId: z.uuid(),
+  postId: z.union([z.uuid(), z.literal("guestbook")]),
   parentId: z.uuid().nullable().optional(),
   content: z.string().trim().min(1, "评论内容不能为空").max(5_000, "评论不能超过 5000 个字符"),
 });

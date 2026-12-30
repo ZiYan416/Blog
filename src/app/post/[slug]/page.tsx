@@ -11,6 +11,8 @@ import { getTagStyles } from '@/lib/tag-color'
 import { TableOfContents } from '@/features/posts/components/table-of-contents'
 import { PostTipButton } from '@/features/posts/components/post-tip-button'
 import { absoluteSiteUrl, siteConfig } from '@/lib/site-config'
+import { readerUrl } from '@/lib/reader-url'
+import { resolveImgBedUrl } from '@/lib/image-hosts'
 import Image from 'next/image'
 import { getVisiblePost } from '@/server/repositories/posts'
 import { getPublicProfile } from '@/server/repositories/profiles'
@@ -22,6 +24,16 @@ import { PostShareButton } from '@/features/posts/components/post-share-button'
 import { BackToTop } from '@/components/ui/back-to-top'
 import { GoToComments } from '@/components/ui/go-to-comments'
 import { Suspense } from 'react'
+
+function articleLinks(post: { public_id: number; published: boolean; cover_image: string | null }) {
+  const path = getPostPath(post.public_id)
+  const readerLink = post.published ? readerUrl(path) : null
+  return {
+    readerLink,
+    canonical: readerLink || absoluteSiteUrl(path),
+    cover: post.cover_image ? resolveImgBedUrl(post.cover_image) : null,
+  }
+}
 
 async function PostComments({
   postId,
@@ -60,25 +72,26 @@ export async function generateMetadata({
     }
   }
 
+  const { canonical, cover } = articleLinks(post)
   return {
     title: post.title,
     description: post.excerpt || post.title,
     authors: [{ name: siteConfig.name }],
     alternates: {
-      canonical: getPostPath(post.public_id),
+      canonical,
     },
     openGraph: {
       title: post.title,
       description: post.excerpt || post.title,
-      url: getPostPath(post.public_id),
+      url: canonical,
       type: 'article',
-      images: post.cover_image ? [post.cover_image] : undefined,
+      images: cover ? [cover] : undefined,
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description: post.excerpt || post.title,
-      images: post.cover_image ? [post.cover_image] : undefined,
+      images: cover ? [cover] : undefined,
     },
   }
 }
@@ -107,6 +120,7 @@ export default async function PostPage({
 
   const readingTime = calculateReadingTime(content)
   const formattedDate = formatDateString(post.created_at)
+  const { readerLink, canonical, cover } = articleLinks(post)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -118,10 +132,10 @@ export default async function PostPage({
       name: author?.display_name || 'Anonymous',
     },
     datePublished: post.created_at,
-    image: post.cover_image || undefined,
+    image: cover || undefined,
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': absoluteSiteUrl(getPostPath(post.public_id)),
+      '@id': canonical,
     },
   }
 
@@ -130,7 +144,7 @@ export default async function PostPage({
     slug: post.slug,
     public_id: post.public_id,
     excerpt: post.excerpt,
-    cover_image: post.cover_image,
+    cover_image: cover,
     created_at: post.created_at,
     tags: tags,
     author: author
@@ -139,13 +153,13 @@ export default async function PostPage({
           avatar_url: author.avatar_url,
         }
       : null,
-    url: absoluteSiteUrl(getPostPath(post.public_id)),
+    url: canonical,
   }
 
   return (
     <div className="relative isolate min-h-screen bg-[#fafafa] pb-8 dark:bg-[#050505] md:pb-24">
       <ViewCounter slug={post.slug} />
-      <PostPageBackground coverImage={post.cover_image} />
+      <PostPageBackground coverImage={cover} />
 
       {/* Hero Header */}
       <div
@@ -155,8 +169,16 @@ export default async function PostPage({
         <div className="container max-w-6xl mx-auto px-6 relative z-10">
           <div className="flex min-h-[320px] md:min-h-[380px] items-end pt-10 pb-16 md:pt-14 md:pb-24">
             <div className="post-hero-copy w-full max-w-4xl space-y-4">
-              <div className="relative z-30">
+              <div className="relative z-30 flex items-center gap-2">
                 <PostListReturnButton />
+                {readerLink && (
+                  <a
+                    href={readerLink}
+                    className="post-hero-supporting inline-flex h-10 items-center rounded-full bg-black/50 px-4 text-sm font-medium text-white backdrop-blur-md hover:bg-white/20 md:bg-transparent md:backdrop-blur-none"
+                  >
+                    用新版阅读
+                  </a>
+                )}
               </div>
             <h1 className="post-hero-title text-2xl sm:text-3xl md:text-5xl font-bold text-white leading-tight tracking-tight break-words" style={{ overflowWrap: 'anywhere' }}>
               {post.title}

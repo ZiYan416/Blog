@@ -1,0 +1,59 @@
+---
+import { collections, config } from '../lib/site'
+import { localPath, text, type Locale } from '../lib/i18n'
+import OutboundNotice from './OutboundNotice.astro'
+interface Props { locale:Locale }
+const { locale } = Astro.props
+const t = text[locale]
+const site = config.preview ? 'https://blog.suzijay.com' : config.site
+const sampleNames:Record<string,string> = { home:t.mainSite, images:t.images, status:t.status }
+---
+{collections.friends.length ? <>
+  <OutboundNotice locale={locale} />
+  <ul id="content" class="friend-list" role="list">
+    {collections.friends.map(friend => (
+      <li>
+        <a href={friend.url} target="_blank" rel="noopener noreferrer">
+          <span class="site-icon" aria-hidden="true">
+            {friend.icon ? <img src={friend.icon} width="26" height="26" alt="" /> :
+              friend.id === 'images' ? <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m3 17 5-6 5 5 3-3 5 5"/><circle cx="16" cy="9" r="1.5"/></svg> :
+              friend.id === 'status' ? <svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg> :
+              Array.from(friend.title)[0]}
+          </span>
+          <span class="friend-name">{friend.title || sampleNames[friend.id]}</span>
+          <span class="friend-intro">{friend.sample && t.sampleSites + ' · '}{friend.description || new URL(friend.url).hostname}</span>
+          <span class="visit" aria-hidden="true">↗</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</> : <p class="vacant">{t.friendsEmpty}</p>}
+<section class="exchange">
+  <h2>{t.exchange}</h2>
+  <div class="directory-links">
+    {(config.preview || config.enabled) && <a href={localPath(locale,'/guestbook/')+'?intent=friend'}>{t.apply} <span aria-hidden="true">→</span></a>}
+    <button type="button" id="copy-site" data-success={t.siteCopied} hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></svg>{t.copySite}
+    </button>
+  </div>
+  <details id="site-info"><summary>{t.siteInfo}</summary><p>Suzi Jay · Blog<br/>{site}<br/>{t.description}</p></details>
+  <p role="status"></p>
+</section>
+<script>
+  const copy = document.querySelector<HTMLButtonElement>('#copy-site')!
+  const info = document.querySelector<HTMLDetailsElement>('#site-info')!
+  const status = document.querySelector<HTMLElement>('.exchange [role=status]')!
+  if (navigator.clipboard) copy.hidden = false
+  copy.addEventListener('click', async () => {
+    const value = info.querySelector('p')!
+    try {
+      await navigator.clipboard.writeText([...value.childNodes].map(n => n.nodeName === 'BR' ? '\n' : n.textContent).join(''))
+      status.textContent = copy.dataset.success!
+    } catch {
+      info.open = true
+      const selection = getSelection()
+      selection?.selectAllChildren(value)
+      status.textContent = ''
+    }
+  })
+</script>

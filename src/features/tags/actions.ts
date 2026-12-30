@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { generatePostSlug } from '@/server/slug'
+import { invalidatePublishedPosts } from '@/server/cache'
 
 // Helper to check admin status
 async function checkAdmin() {
@@ -114,18 +115,21 @@ export async function deleteTag(id: string) {
 
   const supabase = await createClient()
 
-  const { error } = await supabase
+  const { data: tag, error } = await supabase
     .from('tags')
     .delete()
     .eq('id', id)
+    .select('post_count')
+    .single()
 
   if (error) {
     console.error('Error deleting tag:', error)
     return { error: 'Failed to delete tag' }
   }
 
-  revalidatePath('/tags')
-  return { success: true }
+  revalidatePath('/tag')
+  const readerBuild = await invalidatePublishedPosts(tag.post_count > 0)
+  return { success: true, readerBuild }
 }
 
 export async function updateTag(id: string, name: string) {
@@ -139,16 +143,19 @@ export async function updateTag(id: string, name: string) {
 
   const slug = generatePostSlug(name)
 
-  const { error } = await supabase
+  const { data: tag, error } = await supabase
     .from('tags')
     .update({ name, slug })
     .eq('id', id)
+    .select('post_count')
+    .single()
 
   if (error) {
     console.error('Error updating tag:', error)
     return { error: 'Failed to update tag' }
   }
 
-  revalidatePath('/tags')
-  return { success: true }
+  revalidatePath('/tag')
+  const readerBuild = await invalidatePublishedPosts(tag.post_count > 0)
+  return { success: true, readerBuild }
 }

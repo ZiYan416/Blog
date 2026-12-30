@@ -31,6 +31,14 @@ export default function Editor({
   placeholder = '开始创作吧...',
 }: EditorProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('rich')
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 900px)")
+    const fit = () => {
+      if (narrow.matches) setViewMode(mode => mode === "split" ? "rich" : mode)
+    }
+    narrow.addEventListener("change", fit)
+    return () => narrow.removeEventListener("change", fit)
+  }, [])
   const [tiptapEditor, setTiptapEditor] = useState<TiptapEditor | null>(null)
   const [toolbarUploading, setToolbarUploading] = useState(false)
   const [richUploading, setRichUploading] = useState(false)
@@ -244,7 +252,7 @@ export default function Editor({
   }
 
   return (
-    <div className="w-full border border-black/5 dark:border-white/5 bg-white dark:bg-neutral-900 rounded-2xl md:rounded-[2rem] transition-all focus-within:ring-1 ring-black/10 dark:ring-white/10 shadow-sm flex flex-col relative">
+    <div className="writer-canvas" data-mode={viewMode}>
       <input
         ref={imageInputRef}
         type="file"
@@ -253,7 +261,7 @@ export default function Editor({
         multiple
         onChange={uploadSelectedImages}
       />
-      <div className="sticky top-16 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md border-b border-black/5 dark:border-white/5 rounded-t-2xl md:rounded-t-[2rem]">
+      <div className="editor-toolbar">
         <Toolbar
           viewMode={viewMode}
           onViewModeChange={setViewMode}
@@ -271,11 +279,11 @@ export default function Editor({
         ) : null}
       </div>
 
-      <div className="flex-1 relative flex min-h-[calc(100vh-14rem)]">
+      <div className="writer-panes">
 
         {/* Source Mode Editor */}
         <div className={cn(
-          "transition-all duration-300 flex flex-col bg-neutral-50/50 dark:bg-neutral-950/50",
+          "writer-source",
           viewMode === 'source' ? "w-full" :
             viewMode === 'split' ? "w-1/2 border-r border-black/5 dark:border-white/5" : "hidden"
         )}>
@@ -291,12 +299,12 @@ export default function Editor({
 
         {/* Rich/Normal Mode Editor */}
         <div className={cn(
-          "transition-all duration-300 flex flex-col bg-white dark:bg-neutral-900",
+          "writer-rich",
           viewMode === 'rich' ? "w-full" :
             viewMode === 'split' ? "w-1/2" : "hidden"
         )}>
           <div
-            className="flex-1 min-h-0 p-3 sm:p-4 md:p-8"
+            className="writer-rich-inner"
           >
             <RichEditor
               content={content}
@@ -315,9 +323,7 @@ export default function Editor({
         .npm__react-simple-code-editor__textarea {
           outline: none !important;
         }
-        textarea {
-          outline: none !important;
-        }
+
 
         /* ============================================
            ProseMirror / TipTap Editor Styles

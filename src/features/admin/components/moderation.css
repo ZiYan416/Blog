@@ -1,0 +1,41 @@
+.member-avatar {
+  display: grid; place-items: center; flex: none; width: 44px; aspect-ratio: 1; border-radius: 50%;
+  background: var(--wash); color: var(--rust); font: 24px/1 var(--face); overflow: hidden;
+}
+.member-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.studio.member-confirm {
+  min-height: 0; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; width: calc(100% - 28px);
+  border: 1px solid var(--rule); padding: clamp(20px,3vw,32px); background: var(--paper);
+}
+.studio.member-confirm { max-width: 430px; }
+.studio.member-confirm [data-remove=true] { background: #984735; color: #fff5eb; }
+.moderation .studio-library select { min-height: 40px; background: var(--paper); }
+.moderation-line {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 17px;
+  padding: 24px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere;
+}
+.moderation-line :is(header, footer, time, a, .moderation-actions) {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted-ink);
+}
+.moderation-line header { margin-bottom: 9px; }
+.moderation-line header strong { font-weight: 500; font-size: 15px; color: var(--ink); }
+.moderation-line header small { font-size: 12px; color: var(--rust); }
+.moderation-line header [data-approved=true] { color: var(--positive); }
+.moderation-line p { white-space: pre-wrap; margin-bottom: 14px; line-height: 1.84; }
+.moderation-line blockquote {
+  color: var(--muted-ink); border-left: 2px solid var(--rule); padding-left: 12px; margin: 12px 0;
+  font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.moderation-line :is(time,a) { column-gap: 5px; }
+.moderation-line a:hover { color: var(--rust); }
+.moderation-line .moderation-actions { gap: 6px; align-self: center; }
+.moderation-line .moderation-actions button { min-height: 38px; }
+.moderation-actions button:last-child { color: var(--rust); }
+@media (max-width: 760px) {
+  .moderation-line { grid-template-columns: auto minmax(0,1fr); gap: 10px 12px; padding-block: 18px; }
+  .moderation-line .member-avatar { width: 34px; font-size: 20px; }
+  .moderation-line .moderation-actions { grid-column: 2; margin-top: 3px; }
+  .moderation .studio-library { gap: 8px; }
+  .moderation .studio-library label { width: auto; }
+}

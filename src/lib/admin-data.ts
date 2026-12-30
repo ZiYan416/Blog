@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export interface ManagedUser {
   id: string;
-  email: string;
+  email: string | null;
+  website: string | null;
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
@@ -50,7 +51,7 @@ export async function getCommentCountsByUser(supabase: SupabaseClient) {
 export async function getManagedUsers(supabase: SupabaseClient): Promise<ManagedUser[]> {
   const usersPromise = supabase
     .from("profiles")
-    .select("id, email, display_name, avatar_url, bio, is_admin, created_at, updated_at")
+    .select("id, email, display_name, avatar_url, bio, website, is_admin, created_at, updated_at")
     .order("created_at", { ascending: false });
   const commentCountsPromise = getCommentCountsByUser(supabase);
 

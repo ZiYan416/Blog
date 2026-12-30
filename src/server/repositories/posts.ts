@@ -7,12 +7,31 @@ import {
   POST_CARD_SELECT,
   POST_DETAIL_SELECT,
 } from "@/features/posts/model"
+import type { EditablePost } from "@/features/posts/publication"
 import { createPublicClient } from "@/lib/supabase/public"
 import { createClient as createServerClient } from "@/lib/supabase/server"
 import { buildPostSearchFilter } from "@/lib/validation"
 import { parsePostPublicId } from "@/features/posts/post-path"
 
 const CACHE_SECONDS = 300
+
+export async function getEditablePost(
+  db: Awaited<ReturnType<typeof createServerClient>>,
+  id: string,
+): Promise<EditablePost | null> {
+  const { data, error } = await db.from("posts").select(POST_DETAIL_SELECT).eq("id", id).maybeSingle()
+  if (error) throw new Error("文章读取失败", { cause: error })
+  if (!data) return null
+  const post = mapPostTags(data)
+  return {
+    id: post.id, public_id: post.public_id, created_at: post.created_at,
+    updated_at: post.updated_at, published: post.published,
+    snapshot: {
+      title: post.title, slug: post.slug, content: post.content ?? "",
+      coverImage: post.cover_image ?? "", tags: post.tags,
+    },
+  }
+}
 
 async function queryFeaturedPosts() {
   const supabase = createPublicClient()

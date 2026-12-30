@@ -1,0 +1,34 @@
+/* Let the reader dialog supply its own paper background inside the frame. */
+html:has(.guestbook-confirm), body:has(.guestbook-confirm) {
+  background: transparent;
+}
+.guestbook-confirm {
+  --paper: #f4ecdc;
+  --ink: #352d23;
+  --accent: #88521a;
+  color: var(--ink);
+  padding: 24px;
+}
+.dark .guestbook-confirm {
+  --paper: #40413f;
+  --ink: #f2e7d1;
+  --accent: #f2ca89;
+}
+.guestbook-confirm blockquote {
+  overflow-wrap: anywhere;
+  border-color: var(--accent);
+}
+.guestbook-confirm button {
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.guestbook-confirm button:hover { background: var(--accent) }
+.guestbook-confirm .email-login {
+  color: var(--ink);
+  background: transparent;
+  border-color: currentColor;
+}
+.guestbook-confirm .email-login:hover { color: var(--accent) }
+body:has([role="dialog"]) .guestbook-confirm { min-height: 600px }
+body:has(.guestbook-confirm) [role="dialog"] { overflow-y: auto }

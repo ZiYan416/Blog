@@ -21,8 +21,6 @@ interface PostTipButtonProps {
 }
 
 export function PostTipButton({ alipayQr, wechatQr, authorName }: PostTipButtonProps) {
-  const [activeTab, setActiveTab] = useState<'wechat' | 'alipay'>(wechatQr ? 'wechat' : 'alipay')
-
   if (!alipayQr && !wechatQr) {
     return null
   }
@@ -42,50 +40,57 @@ export function PostTipButton({ alipayQr, wechatQr, authorName }: PostTipButtonP
             如果这篇文章对您有帮助，可以请作者喝杯咖啡 ☕
           </DialogDescription>
         </DialogHeader>
-        
-        <div className="flex flex-col items-center py-4">
-          <div className="flex gap-2 mb-6 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-full">
-            {wechatQr && (
-              <button
-                onClick={() => setActiveTab('wechat')}
-                className={cn(
-                  "px-6 py-1.5 rounded-full text-sm font-medium transition-all",
-                  activeTab === 'wechat' ? "bg-white dark:bg-neutral-700 shadow-sm text-green-600" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-                )}
-              >
-                微信支付
-              </button>
-            )}
-            {alipayQr && (
-              <button
-                onClick={() => setActiveTab('alipay')}
-                className={cn(
-                  "px-6 py-1.5 rounded-full text-sm font-medium transition-all",
-                  activeTab === 'alipay' ? "bg-white dark:bg-neutral-700 shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-                )}
-              >
-                支付宝
-              </button>
-            )}
-          </div>
-
-          <div className="bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-3xl border border-black/5 dark:border-white/5 shadow-inner">
-            {activeTab === 'wechat' && wechatQr && (
-              <div className="flex flex-col items-center gap-4">
-                <SafeImage src={wechatQr} alt="微信赞赏码" width={224} height={224} sizes="(min-width: 640px) 224px, 192px" className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl" />
-                <span className="text-sm font-medium text-green-600 flex items-center gap-1">微信扫一扫，赞赏作者</span>
-              </div>
-            )}
-            
-            {activeTab === 'alipay' && alipayQr && (
-              <div className="flex flex-col items-center gap-4">
-                <SafeImage src={alipayQr} alt="支付宝赞赏码" width={224} height={224} sizes="(min-width: 640px) 224px, 192px" className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl" />
-                <span className="text-sm font-medium text-blue-600 flex items-center gap-1">打开支付宝扫一扫</span>
-              </div>
-            )}
-          </div>
-        </div>
+        <PostTipCodes wechatQr={wechatQr} alipayQr={alipayQr} />
       </DialogContent>
     </Dialog>
+  )
+}
+
+export function PostTipCodes({ wechatQr, alipayQr }: Omit<PostTipButtonProps, 'authorName'>) {
+  const [activeTab, setActiveTab] = useState<'wechat' | 'alipay'>(wechatQr ? 'wechat' : 'alipay')
+
+  return (
+    <div className="flex flex-col items-center py-4">
+      <div className="flex gap-2 mb-6 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-full">
+        {wechatQr && (
+          <button
+            onClick={() => setActiveTab('wechat')}
+            className={cn(
+              "px-6 py-1.5 rounded-full text-sm font-medium transition-all",
+              activeTab === 'wechat' ? "bg-white dark:bg-neutral-700 shadow-sm text-green-600" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+            )}
+          >
+            微信支付
+          </button>
+        )}
+        {alipayQr && (
+          <button
+            onClick={() => setActiveTab('alipay')}
+            className={cn(
+              "px-6 py-1.5 rounded-full text-sm font-medium transition-all",
+              activeTab === 'alipay' ? "bg-white dark:bg-neutral-700 shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+            )}
+          >
+            支付宝
+          </button>
+        )}
+      </div>
+
+      <div className="bg-neutral-50 dark:bg-neutral-900/50 p-4 rounded-3xl border border-black/5 dark:border-white/5 shadow-inner">
+        {activeTab === 'wechat' && wechatQr && (
+          <div className="flex flex-col items-center gap-4">
+            <SafeImage src={wechatQr} alt="微信赞赏码" width={224} height={224} sizes="(min-width: 640px) 224px, 192px" className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl" />
+            <span className="text-sm font-medium text-green-600 flex items-center gap-1">微信扫一扫，赞赏作者</span>
+          </div>
+        )}
+
+        {activeTab === 'alipay' && alipayQr && (
+          <div className="flex flex-col items-center gap-4">
+            <SafeImage src={alipayQr} alt="支付宝赞赏码" width={224} height={224} sizes="(min-width: 640px) 224px, 192px" className="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl" />
+            <span className="text-sm font-medium text-blue-600 flex items-center gap-1">打开支付宝扫一扫</span>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

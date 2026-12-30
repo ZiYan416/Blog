@@ -61,6 +61,8 @@ export function SignOutButton({ className, variant = "ghost" }: SignOutButtonPro
   return (
     <Button
       onClick={handleSignOut}
+      aria-label="退出登录"
+      title="退出登录"
       variant={variant}
       className={className}
     >

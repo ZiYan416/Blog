@@ -1,0 +1,126 @@
+---
+import { config, hasVersion } from '../lib/site'
+import type { ReaderPost } from '../lib/content'
+import { lang, locales, localPath, text, type Locale } from '../lib/i18n'
+import PageFrame from './PageFrame.astro'
+import '../styles/global.css'
+interface Props {
+  title?: string
+  description?: string
+  path?: string
+  classicPath?: string
+  article?: number
+  cover?: ReaderPost['cover']
+  locale?: Locale
+  noindex?: boolean
+}
+const { locale='zh', path='/', classicPath=path, article, cover, noindex } = Astro.props
+const t = text[locale]
+const { title='Suzi Jay · '+t.writing, description=t.description } = Astro.props
+const fallback = article !== undefined && !hasVersion(locale, article)
+const canonical = config.site + localPath(fallback ? 'zh' : locale, path)
+const alternatives = locales.filter(code => article === undefined || hasVersion(code,article))
+const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + ';font-weight:400;font-display:swap;src:url(' + file + ') format("woff2")}').join('')
+---
+<!DOCTYPE html>
+<html lang={lang[locale]} data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {fallback && <meta name="robots" content="noindex,follow" />}
+    {!noindex && !fallback && alternatives.map(code => <link rel="alternate" hreflang={lang[code]} href={config.site + localPath(code,path)} />)}
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={config.site + (cover?.src ?? '/moon.webp')} />
+    {cover && <>
+      <meta property="og:image:width" content={String(cover.width)} />
+      <meta property="og:image:height" content={String(cover.height)} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:image" content={config.site + cover.src} />
+    </>}
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/suzi-jay.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" href={config.fonts[0]} crossorigin="anonymous" />
+    <style is:inline set:html={fonts}></style>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem("suzi:theme")
+        if (theme === 'night' || (theme !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.dataset.theme = 'night'
+        }
+      } catch { /* Storage may be disabled in private windows. */ }
+    </script>
+  </head>
+  <body id="top" data-page={path} data-activity={config.studio || config.views ? config.classic + '/api/reader/activity' : undefined}
+      class:list={{"article-page":article !== undefined}}>
+    <PageFrame {locale} {path} {classicPath} {article}><slot /></PageFrame>
+    <slot name="variants" />
+    <script>
+      import { trackPage } from '../scripts/analytics'
+      trackPage()
+      const button = document.querySelector<HTMLButtonElement>('#theme')!
+      const root = document.documentElement
+      const toggle = document.querySelector<HTMLButtonElement>('#nav-toggle')!
+      const nav = toggle.closest('nav')!
+      const groups = nav.querySelectorAll('details')
+      const links = document.getElementById('nav-links')!
+      toggle.hidden = false
+      function closeMenus() {
+        groups.forEach(group => { group.open = false })
+        toggle.setAttribute('aria-expanded','false')
+      }
+      toggle.addEventListener('click', () => {
+        const expand = toggle.getAttribute('aria-expanded') !== 'true'
+        closeMenus()
+        toggle.setAttribute('aria-expanded',String(expand))
+        if (expand) links.querySelector('a')?.focus()
+      })
+      document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return
+        const active = event.target.closest('.mast details')
+        groups.forEach(group => { if (group !== active) group.open = false })
+        if (!links.contains(event.target) && !toggle.contains(event.target)) toggle.setAttribute('aria-expanded','false')
+      })
+      nav.addEventListener('focusout', event => {
+        if (event.relatedTarget instanceof Node && !nav.contains(event.relatedTarget)) closeMenus()
+      })
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          const opened = nav.querySelector('details[open]')
+          if (opened) {
+            opened.removeAttribute('open')
+            opened.querySelector('summary')?.focus()
+          } else if (toggle.getAttribute('aria-expanded') === 'true') {
+            closeMenus()
+            toggle.focus()
+          }
+          return
+        }
+        if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
+        if (document.querySelector('dialog[open]')) return
+        event.preventDefault()
+        const search = document.querySelector<HTMLInputElement>('#q')
+        if (search) search.focus()
+        else location.assign(nav.querySelector<HTMLAnchorElement>('.search-link')!.href)
+      })
+      button.hidden = false
+      button.addEventListener('click', () => {
+        const update = () => {
+          const value = root.dataset.theme === 'night' ? 'day' : 'night'
+          root.dataset.theme = value
+          try { localStorage.setItem('suzi:theme', value) } catch { /* The toggle still works for this page. */ }
+        }
+        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+        const { left, top, width, height } = button.getBoundingClientRect()
+        root.style.setProperty('--toggle-x', left + width / 2 + 'px')
+        root.style.setProperty('--toggle-y', top + height / 2 + 'px')
+        document.startViewTransition(update)
+      })
+    </script>
+  </body>
+</html>

@@ -6,6 +6,11 @@
 
 ```text
 .
+├─ reader/                 # Astro 公开阅读站
+│  ├─ scripts/             # 读取公开内容、生成资源和验证静态产物
+│  ├─ src/                 # 页面、组件、样式与构建时内容处理
+│  ├─ public/              # 品牌资源和本次发布生成的字体、插图、搜索索引
+│  └─ tests/               # 公开内容、Markdown 与图片处理测试
 ├─ src/
 │  ├─ app/                 # Next.js App Router：路由入口、页面、布局和 Route Handlers
 │  ├─ components/
@@ -36,6 +41,19 @@
 
 Next.js、TypeScript、ESLint、PostCSS、Tailwind 和测试工具的项目级配置统一放在仓库根目录，不混入 `src`。
 
+## 两站如何协作
+
+两站共用根目录的 `package.json` 和锁文件，各自构建、部署。阅读站使用 `reader/astro.config.mjs` 和独立的 TypeScript 配置。运行与发布步骤见[阅读站指南](reader.md)。
+
+- **公开读取**　`reader/scripts/prepare.mjs` 使用匿名 Supabase 客户端，只读已发布文章及关联标签。它生成 `reader/.cache/` 下的构建输入和 `reader/public/` 中的派生资源。只有 `reader/dist/` 随静态站发布。
+- **代码复用**　阅读站的构建代码通过相对路径复用 `src/lib/supabase/public.ts`、`src/lib/image-hosts.ts` 和 `src/features/posts/markdown-normalization.ts`。浏览器端不导入 Next.js 会话、管理员客户端或服务端密钥。
+- **写入与发布**　Next.js 保留编辑、草稿预览和权限校验。影响公开内容的写入成功后，`src/server/cache.ts` 刷新缓存并按配置调用 `src/server/reader-build.ts`。静态构建独立执行，失败时可在后台重新提交。
+- **栏目管理**　`src/features/sections/` 和阅读站共用 Zod 内容模型。管理员在 `/admin/sections` 维护草稿，构建时通过 `list_published_sections()` 只读公开副本。栏目照片与文章共用同源图片处理和引用检查。
+- **留言簿**　`comments.is_guestbook` 标记全站留言，数据库检查回复目标。`/api/reader/guestbook` 只返回审核通过的留言树。`/interact/guestbook` 校验阅读站的源地址与父窗口，登录后由用户确认写入。后台在 `/dashboard/comments` 按来源审核。
+- **读者互动**　`src/app/interact/[publicId]/` 承载评论、分享和赞赏面板。它独立检查文章的公开状态，使用经典版登录会话。两站按 `public_id` 互链。
+- **阅读统计**　`reader/src/scripts/analytics.ts` 在浏览器里归类来源和设备。Next.js 的 `POST /api/reader/activity` 检查来源、页面和事件，再调用 `record_reader_activity`。按北京时间在 `reader_daily` 维护每日页面计数，文章累计值沿用 `posts.view_count`。后台和本地 MCP 复用 `src/features/analytics/report.ts` 的汇总规则。
+- **本地送审**　`studio-demo/mcp.ts` 使用标准输入输出。送审记录与作者的自动保存分开。只有本机后台的 `/api/reviews` 可以处理稿件，确认后用 `writeLocalPost` 更新站点。[MCP 使用说明](ai-publishing.md)列出了工具与授权范围。
+
 ## 依赖方向
 
 允许的主要依赖方向如下：
@@ -56,7 +74,7 @@ server ─────────────→ db / lib / feature model
 2. `features` 不得反向依赖 `app`。Server Actions、领域 Hook、领域类型和业务组件都放在 feature 内。
 3. `server` 不得依赖路由、React UI 或客户端 Hook。
 4. `app` 可以组合 feature、布局和服务端查询，但页面间不得通过相对路径互相引用。
-5. 跨目录导入统一使用 `@/` 别名；同一小模块内可使用相对导入。
+5. Next.js 的 `src/` 内跨目录导入统一使用 `@/` 别名，同一小模块内可使用相对导入。
 
 上述前三条由 ESLint 的 `no-restricted-imports` 规则检查。规则暂未覆盖的边界仍应在代码审查中执行。
 
@@ -99,5 +117,13 @@ npm run build
 ```
 
 页面加载、Markdown 服务端化、slug 服务端边界和客户端分块的详细约束见 [页面加载性能与服务端边界](performance.md)。
+
+修改阅读站、公开文章或共享图片处理逻辑时，在根目录构建并核对当前公开数据。检查命令和静态站共用本次生成的内容快照。
+
+```bash
+npm run reader:build
+npm run reader:check
+npm run reader:verify
+```
 
 数据库改动还必须遵循 [审计与整改计划](audit-remediation-plan.md) 中的 Supabase 验证要求。

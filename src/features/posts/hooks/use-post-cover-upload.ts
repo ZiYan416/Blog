@@ -27,7 +27,7 @@ export function usePostCoverUpload(
         onUploaded(url)
         toast({
           title: "封面上传成功",
-          description: "图片已保存到云端",
+          description: "保存文章后封面才会生效。",
         })
       } catch (error) {
         toast({

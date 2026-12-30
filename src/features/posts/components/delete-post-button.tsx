@@ -5,6 +5,8 @@ import { Trash2, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { showReaderBuildNotice } from "@/features/admin/reader-build-notice";
+import type { ReaderBuildResult } from "@/server/reader-build";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +43,7 @@ export function DeletePostButton({
       if (res.ok) {
         const data = await res.json() as {
           imageCleanup?: { failed?: unknown[] }
+          readerBuild?: ReaderBuildResult
         };
         const failedCleanupCount = data.imageCleanup?.failed?.length || 0;
         toast({
@@ -49,6 +52,7 @@ export function DeletePostButton({
             ? `文章 "${title}" 已删除；${failedCleanupCount} 张图片需稍后手动清理。`
             : `文章 "${title}" 及其未被引用的托管图片已删除。`,
         });
+        showReaderBuildNotice(data.readerBuild);
         setOpen(false);
         if (onDeleted) {
           onDeleted();

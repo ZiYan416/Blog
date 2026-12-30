@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { apiError, getErrorMessage } from '@/lib/api-response'
-import { getAnalyticsData } from '@/lib/analytics-helpers'
+import { trafficReport } from '@/features/analytics/report'
+import { getReaderReport } from '@/lib/analytics-helpers'
 import { AccessError, requireAdmin } from '@/lib/server-auth'
 import { createClient as createServerClient } from '@/lib/supabase/server'
 
@@ -10,7 +11,7 @@ export async function GET() {
 
     await requireAdmin(supabase)
 
-    return NextResponse.json(await getAnalyticsData(supabase, 7))
+    return NextResponse.json(trafficReport(await getReaderReport(supabase), '7d'))
   } catch (error) {
     if (error instanceof AccessError) {
       return apiError(error.message, error.status, error.code)

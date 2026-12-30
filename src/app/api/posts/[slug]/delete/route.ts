@@ -24,7 +24,7 @@ export async function DELETE(
   // The shared guard and RLS both enforce administrator-only deletion.
   const { data: post } = await supabase
     .from('posts')
-    .select('slug, content, cover_image')
+    .select('slug, content, cover_image, published')
     .eq('slug', slug)
     .single()
 
@@ -41,10 +41,9 @@ export async function DELETE(
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  invalidatePublishedPosts()
-  const imageCleanup = await cleanupUnusedImageAssets(
-    supabase,
-    extractManagedImageAssets(post.content, post.cover_image)
-  )
-  return NextResponse.json({ success: true, imageCleanup })
+  const [readerBuild, imageCleanup] = await Promise.all([
+    invalidatePublishedPosts(post.published),
+    cleanupUnusedImageAssets(supabase, extractManagedImageAssets(post.content, post.cover_image)),
+  ])
+  return NextResponse.json({ success: true, imageCleanup, readerBuild })
 }

@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -14,34 +13,30 @@ import {
   ArrowLeft,
   AlertTriangle,
   CheckCircle2,
-  Cloud,
+  FilePenLine,
   CloudOff,
   Eye,
   Image as ImageIcon,
+  ImagePlus,
+  SlidersHorizontal,
+  Languages,
   Loader2,
   Save,
   Send,
   Upload,
   X,
 } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
 import Editor from "@/features/posts/editor/editor"
 import { TagSelector } from "@/features/posts/components/tag-selector"
 import { BackToTop } from "@/components/ui/back-to-top"
 import { SafeImage } from "@/components/ui/safe-image"
 import { useToast } from "@/hooks/use-toast"
-import {
-  autoClassifyTags,
-  getPostExcerpt,
-} from "@/lib/markdown"
+import { showReaderBuildNotice } from "@/features/admin/reader-build-notice"
+import { planPostWrite, prepareArticle, versionTag, type EditablePost, type PostIntent } from "../publication"
+import "./writer.css"
 import { getErrorMessage } from "@/lib/errors"
-import {
-  mapPostTags,
-  POST_DETAIL_SELECT,
-} from "@/features/posts/model"
 import { usePostTags } from "@/features/posts/hooks/use-post-tags"
 import { usePostCoverUpload } from "@/features/posts/hooks/use-post-cover-upload"
 import {
@@ -49,7 +44,7 @@ import {
   type PostAutosaveRecovery,
   type PostAutosaveStatus,
 } from "@/features/posts/hooks/use-post-autosave"
-import type { PostAutosaveSnapshot } from "@/features/posts/autosave-model"
+import { arePostAutosaveSnapshotsEqual, type PostAutosaveSnapshot } from "@/features/posts/autosave-model"
 
 const PostPreviewModal = dynamic(
   () =>
@@ -64,8 +59,10 @@ function preloadPostPreview() {
 }
 
 interface PostFormProps {
-  mode: "create" | "edit"
-  postId?: string
+  initial?: EditablePost
+  loadTagsAction: () => Promise<string[]>
+  local?: boolean
+  allowTranslations?: boolean
 }
 
 const EMPTY_AUTOSAVE_SNAPSHOT: PostAutosaveSnapshot = {
@@ -76,28 +73,25 @@ const EMPTY_AUTOSAVE_SNAPSHOT: PostAutosaveSnapshot = {
   tags: [],
 }
 
-export function PostForm({ mode, postId }: PostFormProps) {
+export function PostForm({ initial, loadTagsAction, local = false, allowTranslations }: PostFormProps) {
   const router = useRouter()
   const { toast } = useToast()
-  const isEditing = mode === "edit"
-  const [loading, setLoading] = useState(isEditing)
+  const isEditing = !!initial
+  const postId = initial?.id
+  const initialSnapshot = initial?.snapshot ?? EMPTY_AUTOSAVE_SNAPSHOT
+  const isPublished = initial?.published ?? false
+  const articlePublicId = initial?.public_id
   const [saving, setSaving] = useState(false)
   const [uploadingEditorImages, setUploadingEditorImages] = useState(false)
-  const [title, setTitle] = useState("")
-  const [slug, setSlug] = useState("")
-  const [originalSlug, setOriginalSlug] = useState("")
-  const [articlePublicId, setArticlePublicId] = useState<number>()
-  const [coverImage, setCoverImage] = useState("")
-  const [content, setContent] = useState("")
-  const [isPublished, setIsPublished] = useState(false)
-  const [tags, setTags] = useState<string[]>([])
-  const [basePostUpdatedAt, setBasePostUpdatedAt] = useState<string | null>(null)
-  const [initialSnapshot, setInitialSnapshot] =
-    useState<PostAutosaveSnapshot>(EMPTY_AUTOSAVE_SNAPSHOT)
-  const [editorReady, setEditorReady] = useState(!isEditing)
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [title, setTitle] = useState(initialSnapshot.title)
+  const [slug, setSlug] = useState(initialSnapshot.slug)
+  const [coverImage, setCoverImage] = useState(initialSnapshot.coverImage)
+  const [content, setContent] = useState(initialSnapshot.content)
+  const [tags, setTags] = useState(initialSnapshot.tags)
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const [review, setReview] = useState<{ article: PostAutosaveSnapshot; publish: boolean; version?: string } | null>(null)
   const markdownInputRef = useRef<HTMLInputElement>(null)
-  const { availableTags, loadingTags, refreshTags } = usePostTags()
+  const { availableTags, loadingTags, refreshTags } = usePostTags(loadTagsAction)
   const handleCoverUploaded = useCallback((url: string) => {
     setCoverImage(url)
   }, [])
@@ -125,62 +119,14 @@ export function PostForm({ mode, postId }: PostFormProps) {
     [],
   )
   const autosave = usePostAutosave({
-    enabled: editorReady,
+    enabled: true,
     postId: postId || null,
-    basePostUpdatedAt,
+    basePostUpdatedAt: initial?.updated_at ?? null,
     initialSnapshot,
     snapshot: autosaveSnapshot,
     paused: saving || uploadingEditorImages || uploading,
     onRecover: applyAutosaveSnapshot,
   })
-
-  useEffect(() => {
-    if (!isEditing || !postId) return
-
-    const loadPost = async () => {
-      try {
-        const supabase = createClient()
-        const { data, error } = await supabase
-          .from("posts")
-          .select(POST_DETAIL_SELECT)
-          .eq("id", postId)
-          .single()
-
-        if (error) throw error
-
-        const post = mapPostTags(data)
-        const loadedSnapshot: PostAutosaveSnapshot = {
-          title: post.title,
-          slug: post.slug,
-          content: post.content || "",
-          coverImage: post.cover_image || "",
-          tags: post.tags,
-        }
-        setArticlePublicId(post.public_id)
-        setTitle(loadedSnapshot.title)
-        setSlug(loadedSnapshot.slug)
-        setOriginalSlug(post.slug)
-        setCoverImage(loadedSnapshot.coverImage)
-        setContent(loadedSnapshot.content)
-        setIsPublished(post.published)
-        setTags(loadedSnapshot.tags)
-        setBasePostUpdatedAt(post.updated_at)
-        setInitialSnapshot(loadedSnapshot)
-        setEditorReady(true)
-      } catch (error) {
-        toast({
-          title: "加载文章失败",
-          description: getErrorMessage(error, "无法加载文章"),
-          variant: "destructive",
-        })
-        router.push("/post")
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    void loadPost()
-  }, [isEditing, postId, router, toast])
 
   const importMarkdown = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -200,7 +146,9 @@ export function PostForm({ mode, postId }: PostFormProps) {
   }
 
   const savePost = useCallback(
-    async (published: boolean) => {
+    async (intent: PostIntent, article: PostAutosaveSnapshot) => {
+      const published = intent === "publish"
+      const withdraw = intent === "withdraw"
       if (autosave.recovery) {
         toast({
           title: "请先处理自动保存内容",
@@ -210,33 +158,27 @@ export function PostForm({ mode, postId }: PostFormProps) {
         return
       }
 
-      if (!title.trim()) {
+      if (!article.title) {
         toast({ title: "标题不能为空", variant: "destructive" })
         return
       }
 
-      setSaving(true)
+      if (withdraw && !window.confirm("确认撤下这篇文章？当前内容会保留为草稿，阅读站更新后读者将无法访问。")) return
+
+      const plan = planPostWrite(initial, intent, article)
+      if (plan.kind === "write") setSaving(true)
       try {
-        const finalTags =
-          tags.length > 0
-            ? tags
-            : autoClassifyTags(content, availableTags)
-        const payload = {
-          title: title.trim(),
-          slug: slug || null,
-          content,
-          cover_image: coverImage || null,
-          published,
-          excerpt: getPostExcerpt(content),
-          tags: finalTags,
+        if (plan.kind === "revision") {
+          const saved = await autosave.flush({ force: true })
+          if (saved) {
+            toast({ title: "修订草稿已保存", description: "读者仍会看到上一次发布的版本。" })
+          } else {
+            toast({ title: "修订尚未确认保存", description: "请查看自动保存状态，处理冲突或稍后重试。公开版本不变。", variant: "warning" })
+          }
+          return
         }
-        const endpoint = isEditing
-          ? `/api/posts/${encodeURIComponent(originalSlug)}/update`
-          : "/api/posts/create"
-        const response = await fetch(endpoint, {
-          method: isEditing ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+        const response = await fetch(plan.endpoint, {
+          method: plan.method, headers: plan.headers, body: JSON.stringify(plan.payload),
         })
         const result = await response.json()
 
@@ -252,13 +194,13 @@ export function PostForm({ mode, postId }: PostFormProps) {
             ? isEditing
               ? "文章已更新"
               : "发布成功"
-            : "草稿已保存",
-          description: autosaveCleared
-            ? "文章已同步到云端。"
-            : "文章已同步，但旧的自动保存副本清理失败。",
+            : withdraw ? "文章已撤下并保留为草稿" : "草稿已保存",
+          description: !autosaveCleared ? "内容已保存，有未清理的草稿。请核对是否来自其他标签页。"
+            : local && (published || withdraw) ? "阅读站已更新。" : undefined,
           variant: autosaveCleared ? "default" : "warning",
         })
-        router.push("/post")
+        showReaderBuildNotice(result.readerBuild)
+        router.push("/dashboard/posts")
         router.refresh()
       } catch (error) {
         toast({
@@ -267,244 +209,113 @@ export function PostForm({ mode, postId }: PostFormProps) {
           variant: "destructive",
         })
       } finally {
+        setReview(null)
         setSaving(false)
       }
     },
-    [
-      availableTags,
-      autosave,
-      content,
-      coverImage,
-      isEditing,
-      originalSlug,
-      router,
-      slug,
-      tags,
-      title,
-      toast,
-    ]
+    [autosave, initial, isEditing, local, router, toast]
   )
 
-  useEffect(() => {
-    const publish = () => void savePost(true)
-    window.addEventListener("navbar-publish", publish)
-    return () => window.removeEventListener("navbar-publish", publish)
-  }, [savePost])
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafafa] dark:bg-[#050505]">
-        <Loader2
-          className="w-6 h-6 animate-spin text-neutral-400"
-          aria-label="正在加载文章"
-        />
-      </div>
-    )
+  const prepared = useMemo(
+    () => prepareArticle(autosaveSnapshot, availableTags),
+    [autosaveSnapshot, availableTags],
+  )
+  const blocked = saving || uploadingEditorImages || uploading || autosave.status === "saving-cloud"
+    || autosave.status === "loading" || Boolean(autosave.recovery)
+  const wordCount = content.replace(/\s/g, "").length
+  const version = initial && versionTag(initial)
+  const showReview = (publish: boolean) => {
+    if (publish && (!prepared.title || !prepared.content)) {
+      toast({ title: !prepared.title ? "请先填写文章标题" : "请先填写正文", variant: "warning" })
+      return
+    }
+    setReview({ article: prepared, publish, version })
   }
 
-  const suggestedTags =
-    tags.length > 0 ? tags : autoClassifyTags(content, availableTags)
-
   return (
-    <div className="min-h-screen bg-[#fafafa] dark:bg-[#050505] pb-16 md:pb-20">
-      <div className="container max-w-6xl mx-auto px-4 sm:px-6 py-6 md:py-12">
-        <div className="mb-6 md:mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-              <Button variant="ghost" asChild className="rounded-full h-9 md:h-10">
-                <Link href="/post">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  返回
-                </Link>
-              </Button>
-              <input
-                type="file"
-                ref={markdownInputRef}
-                className="hidden"
-                accept=".md,.markdown"
-                onChange={importMarkdown}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-full border-dashed h-9 md:h-10"
-                onClick={() => markdownInputRef.current?.click()}
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">导入</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-full h-9 md:h-10"
-                onClick={() => setPreviewOpen(true)}
-                onMouseEnter={preloadPostPreview}
-                onFocus={preloadPostPreview}
-              >
-                <Eye className="w-4 h-4 mr-2" />
-                <span className="hidden sm:inline">预览</span>
-              </Button>
-            </div>
-
-            <div className="flex flex-col items-start gap-2 sm:items-end">
-              <PostSaveActions
-                saving={
-                  saving ||
-                  uploadingEditorImages ||
-                  uploading ||
-                  Boolean(autosave.recovery)
-                }
-                published={isPublished}
-                onSave={savePost}
-                className="flex"
-              />
-              <PostAutosaveIndicator
-                status={autosave.status}
-                savedAt={autosave.savedAt}
-              />
-            </div>
-          </div>
+    <div className="studio-page studio-editor">
+      <div className="writer-controls">
+        <Link className="writer-return" href="/dashboard/posts" aria-label="返回文章"><ArrowLeft /><span>文章</span></Link>
+        <div className="writer-actions">
+          <input type="file" ref={markdownInputRef} className="hidden" accept=".md,.markdown" onChange={importMarkdown} />
+          <button type="button" aria-label="导入 Markdown" title="导入 Markdown"
+            onClick={() => markdownInputRef.current?.click()}><Upload /><span>导入</span></button>
+          <button type="button" aria-label="预览文章" title="预览文章" onClick={() => showReview(false)}
+            onMouseEnter={preloadPostPreview} onFocus={preloadPostPreview}><Eye /><span>预览</span></button>
+          <button type="button" aria-label="发布设置" title="封面和标签" aria-controls="post-options"
+            aria-expanded={optionsOpen} onClick={() => {
+              setOptionsOpen(value => !value)
+              if (!optionsOpen) requestAnimationFrame(() => document.getElementById("post-options")?.scrollIntoView({ block: "nearest" }))
+            }}><SlidersHorizontal /><span>发布设置</span></button>
         </div>
-
-        {autosave.recovery ? (
-          <PostAutosaveRecoveryBanner
-            recovery={autosave.recovery}
-            onRestore={autosave.restoreRecovery}
-            onDiscard={() => void autosave.discardRecovery()}
-            onKeepCurrent={autosave.keepCurrentAfterConflict}
-          />
-        ) : null}
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 md:gap-8 items-start">
-          <div className="flex flex-col gap-4 md:gap-6">
-            <div className="space-y-3 md:space-y-4">
-              <input
-                type="text"
-                aria-label="文章标题"
-                placeholder="在此输入引人入胜的标题..."
-                className="w-full text-2xl sm:text-3xl md:text-4xl font-bold bg-transparent border-none outline-none placeholder:text-neutral-300 dark:placeholder:text-neutral-800"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </div>
-
-            <Editor
-              content={content}
-              onChange={setContent}
-              articlePublicId={articlePublicId}
-              onUploadStateChange={setUploadingEditorImages}
-              placeholder={isEditing ? "继续您的创作之旅..." : "开始您的创作之旅..."}
-            />
-          </div>
-
-          <div className="lg:sticky lg:top-46 space-y-4 md:space-y-6">
-            <Card className="border-none shadow-sm rounded-2xl md:rounded-3xl">
-              <CardContent className="p-4 md:p-6">
-                <TagSelector
-                  value={tags}
-                  onChange={setTags}
-                  availableTags={availableTags}
-                  loading={loadingTags}
-                  onRefresh={refreshTags}
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-sm rounded-2xl md:rounded-3xl">
-              <CardContent className="p-4 md:p-6">
-                <h3 className="font-bold mb-4 flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                  封面设置
-                </h3>
-                <div className="space-y-4">
-                  <input
-                    type="file"
-                    ref={coverInputRef}
-                    className="hidden"
-                    accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                    onChange={uploadCover}
-                  />
-                  {coverImage ? (
-                    <div className="relative aspect-video rounded-2xl overflow-hidden border group">
-                      <SafeImage
-                        src={coverImage}
-                        alt="封面预览"
-                        fill
-                        sizes="(min-width: 1024px) 320px, 100vw"
-                        className="object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => coverInputRef.current?.click()}
-                        >
-                          更换
-                        </Button>
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="destructive"
-                          aria-label="移除文章封面"
-                          onClick={() => setCoverImage("")}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      aria-label="上传文章封面"
-                      onClick={() => coverInputRef.current?.click()}
-                      className="w-full aspect-video rounded-2xl border-2 border-dashed flex flex-col items-center justify-center text-neutral-400 bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-900"
-                    >
-                      {uploading ? (
-                        <Loader2 className="w-8 h-8 animate-spin" />
-                      ) : (
-                        <>
-                          <ImageIcon className="w-8 h-8 mb-2 opacity-30" />
-                          <span className="text-[10px] uppercase tracking-widest font-bold">
-                            点击上传封面
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                  <Input
-                    aria-label="文章封面图片地址"
-                    placeholder="或输入图片 URL..."
-                    className="rounded-xl"
-                    value={coverImage}
-                    onChange={(event) => setCoverImage(event.target.value)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        <div className="writer-submit">
+          <Button type="button" variant="outline" onClick={() => void savePost("draft", prepared)} disabled={blocked}>
+            <Save />存草稿
+          </Button>
+          <Button type="button" onClick={() => showReview(true)} disabled={blocked}>
+            <Send />{isPublished ? "更新发布" : "发布"}
+          </Button>
         </div>
       </div>
-
-      {previewOpen ? (
-        <PostPreviewModal
-          open
-          onOpenChange={setPreviewOpen}
-          post={{
-            title,
-            content,
-            coverImage,
-            tags: suggestedTags,
-            slug,
-            published: isPublished,
-            created_at: new Date().toISOString(),
-          }}
-        />
-      ) : null}
-      <BackToTop
-        hideOnDesktop={false}
-        positionClassName="lg:right-[24rem] xl:right-[calc((100vw-72rem)/2+23rem)]"
-      />
+      {autosave.recovery && <PostAutosaveRecoveryBanner
+        recovery={autosave.recovery} onRestore={autosave.restoreRecovery}
+        onDiscard={async () => {
+          if (!await autosave.discardRecovery()) {
+            toast({ title: "未能丢弃草稿", description: "草稿可能已更新，请重新打开文章再确认。", variant: "warning" })
+          }
+        }} onKeepCurrent={autosave.keepCurrentAfterConflict} />}
+      <section id="post-options" hidden={!optionsOpen} aria-label="发布设置">
+        <div className="writer-options">
+          <div className="writer-cover">
+            <h3><ImageIcon />文章封面</h3>
+            <input type="file" ref={coverInputRef} className="hidden" aria-label="选择封面文件"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={uploadCover} />
+            <button type="button" className="writer-picture" onClick={() => coverInputRef.current?.click()} disabled={uploading}
+              aria-label={coverImage ? "更换文章封面" : "上传文章封面"}>
+              {coverImage && <SafeImage src={coverImage} alt="封面预览" fill sizes="(max-width:640px) 100vw, 280px" className="object-cover" />}
+              <span>{uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}{coverImage ? "更换封面" : "上传封面"}</span>
+            </button>
+            {coverImage && <button type="button" className="remove-cover" aria-label="移除文章封面" onClick={() => setCoverImage("")}>
+              <X />移除封面</button>}
+            <Input aria-label="文章封面图片地址" placeholder="或输入图片网址" hidden={local} readOnly={local} value={coverImage}
+              onChange={event => setCoverImage(event.target.value)} />
+          </div>
+          <TagSelector value={tags} onChange={setTags} availableTags={availableTags} loading={loadingTags} onRefresh={refreshTags} />
+        </div>
+        {allowTranslations && <div className="writer-translation">
+          <Languages size={17} />英文与日文
+          {postId && title === initialSnapshot.title && content === initialSnapshot.content
+            ? <Link href={"/admin/posts/" + postId + "/translations"} target="_blank" rel="noopener noreferrer">管理译文 ↗</Link>
+            : <p>请先保存原文，再编辑译文。</p>}
+        </div>}
+        {isPublished && <div className="writer-withdraw">
+          <p>存草稿只保存修订，公开版本不变。</p>
+          <button type="button" disabled={blocked} onClick={() => void savePost("withdraw", prepared)}>撤下</button>
+        </div>}
+      </section>
+      <div className="writer-page">
+        <div className="writer-status">
+          <span>{isPublished ? "已发布" : isEditing ? "草稿" : "新文章"}</span>
+          <span>{wordCount.toLocaleString("zh-CN")} 字</span>
+          <PostAutosaveIndicator status={autosave.status} savedAt={autosave.savedAt} />
+        </div>
+        <textarea aria-label="文章标题" placeholder="文章标题" rows={1} maxLength={200} value={title}
+          onChange={event => setTitle(event.target.value.replace(/\r?\n/g, " "))} />
+        <Editor content={content} onChange={setContent} articlePublicId={articlePublicId}
+          onUploadStateChange={setUploadingEditorImages} placeholder="在这里开始写作…" />
+      </div>
+      {review && <PostPreviewModal key={review.publish ? "publish" : "preview"}
+        post={review.article} original={initial} saving={saving}
+        onClose={() => setReview(null)}
+        onPublish={review.publish ? () => {
+          if (review.version !== version || !arePostAutosaveSnapshotsEqual(review.article, prepared) || blocked) {
+            setReview(null)
+            toast({ title: "当前内容或保存状态已变化，请重新核对。", variant: "warning" })
+            return
+          }
+          void savePost("publish", review.article)
+        } : undefined} />}
+      <BackToTop hideOnDesktop={false} positionClassName="right-6" />
     </div>
   )
 }
@@ -524,37 +335,37 @@ function PostAutosaveIndicator({
     : null
   const states: Record<
     PostAutosaveStatus,
-    { label: string; icon: typeof Cloud; className: string }
+    { label: string; icon: typeof FilePenLine; className: string }
   > = {
     loading: {
       label: "正在检查自动保存…",
       icon: Loader2,
       className: "animate-spin",
     },
-    idle: { label: "自动保存已就绪", icon: Cloud, className: "" },
-    unsaved: { label: "有未保存更改", icon: Cloud, className: "" },
+    idle: { label: "自动保存已就绪", icon: FilePenLine, className: "" },
+    unsaved: { label: "有未保存更改", icon: FilePenLine, className: "" },
     "saving-local": {
-      label: "正在保存到本机…",
+      label: "正在保存…",
       icon: Loader2,
       className: "animate-spin",
     },
     "saved-local": {
-      label: time ? `已于 ${time} 保存到本机` : "已保存到本机",
+      label: time ? `浏览器已暂存 ${time}` : "浏览器已暂存",
       icon: CheckCircle2,
       className: "",
     },
     "saving-cloud": {
-      label: "正在同步云端…",
+      label: "正在保存草稿…",
       icon: Loader2,
       className: "animate-spin",
     },
     "saved-cloud": {
-      label: time ? `已于 ${time} 同步云端` : "已同步云端",
+      label: time ? `已保存 ${time}` : "已保存",
       icon: CheckCircle2,
       className: "text-emerald-600 dark:text-emerald-400",
     },
     offline: {
-      label: "网络不可用，内容已保留在本机",
+      label: "当前离线，浏览器已暂存",
       icon: CloudOff,
       className: "text-amber-600 dark:text-amber-400",
     },
@@ -616,10 +427,10 @@ function PostAutosaveRecoveryBanner({
           </p>
           <p className="mt-1 text-sm opacity-80">
             {isPostConflict
-              ? "请重新加载文章，基于最新线上版本继续编辑。"
+              ? "请重新加载文章，基于最新版本继续编辑。"
               : isTabConflict
                 ? "请选择载入另一标签页的版本，或保留当前内容并在下一次同步时覆盖工作副本。"
-                : "自动保存内容尚未写入正式文章；恢复后可以继续编辑，丢弃则保留当前页面内容。"}
+                : "恢复后可继续编辑这份修订。丢弃后只保留当前页面内容。"}
           </p>
         </div>
       </div>
@@ -648,42 +459,6 @@ function PostAutosaveRecoveryBanner({
           </>
         )}
       </div>
-    </div>
-  )
-}
-
-function PostSaveActions({
-  saving,
-  published,
-  onSave,
-  className,
-}: {
-  saving: boolean
-  published: boolean
-  onSave: (published: boolean) => Promise<void>
-  className?: string
-}) {
-  return (
-    <div className={`items-center gap-2 sm:gap-3 ${className || "flex"}`}>
-      <Button
-        type="button"
-        variant="outline"
-        className="rounded-full"
-        onClick={() => void onSave(false)}
-        disabled={saving}
-      >
-        <Save className="w-4 h-4 mr-2" />
-        存草稿
-      </Button>
-      <Button
-        type="button"
-        className="rounded-full bg-black dark:bg-white text-white dark:text-black"
-        onClick={() => void onSave(true)}
-        disabled={saving}
-      >
-        <Send className="w-4 h-4 mr-2" />
-        {published ? "更新" : "发布"}
-      </Button>
     </div>
   )
 }

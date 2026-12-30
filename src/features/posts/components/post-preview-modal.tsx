@@ -1,153 +1,98 @@
 "use client"
 
+import { useMemo, useState } from "react"
+import { compareArticle } from "../review"
+import { CalendarDays, Clock3, Send, Tags, X } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Calendar, Tag, Clock, User, X } from 'lucide-react'
-import { formatDateString, calculateReadingTime } from '@/lib/markdown'
-import { MarkdownRenderer } from '@/features/posts/components/markdown-renderer'
-import { getTagStyles } from '@/lib/tag-color'
-import { SafeImage } from '@/components/ui/safe-image'
+import { SafeImage } from "@/components/ui/safe-image"
+import { MarkdownRenderer } from "./markdown-renderer"
+import { readingMinutes, readingText, titleSegments } from "../reading"
+import { normalizeMarkdownBlockBoundaries } from "../markdown-normalization"
+import type { EditablePost } from "../publication"
+import type { PostAutosaveSnapshot } from "../autosave-model"
 
-interface PostPreviewModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  post: {
-    title: string
-    content: string // HTML content
-    coverImage: string
-    tags: string[]
-    slug: string
-    author?: {
-      display_name?: string
-      avatar_url?: string
-      bio?: string
-      email?: string
-    }
-    published?: boolean
-    created_at?: string
-  }
+type PreviewProps = {
+  post: PostAutosaveSnapshot
+  original?: EditablePost
+  saving: boolean
+  onClose: () => void
+  onPublish?: () => void
+  returnLabel?: string
 }
 
-export function PostPreviewModal({ open, onOpenChange, post }: PostPreviewModalProps) {
-  const readingTime = calculateReadingTime(post.content || '')
-  const formattedDate = formatDateString(post.created_at || new Date().toISOString())
-
+function Changes({ original, post }: { original: EditablePost; post: PostAutosaveSnapshot }) {
+  const old = original.snapshot
+  const { fields, lines, coverChanged, bodyChanged } = useMemo(() => compareArticle(old, post), [old, post])
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="max-w-[100vw] h-screen p-0 border-none rounded-none bg-[#fafafa] dark:bg-[#050505] overflow-hidden focus:outline-none">
-        {/* Hidden title for accessibility */}
-        <DialogTitle className="sr-only">文章预览: {post.title}</DialogTitle>
-        <DialogDescription className="sr-only">
-          预览文章内容、封面、标签和作者信息。
-        </DialogDescription>
+    <section className="review-diff" aria-label="修改对照">
+      <p>{original.published ? "已发布版本" : "上次保存"} · {formatDate(original.updated_at)}<span>− 原文</span><span>＋ 本次修改</span></p>
+      {!fields.length && !coverChanged && !bodyChanged && <p>与上次保存的内容一致。</p>}
+      {fields.map(([label, left, right]) => <div key={label}>
+        <h3>{label}</h3><del>− {left || "无"}</del><ins>＋ {right || "无"}</ins>
+      </div>)}
+      {coverChanged && <div>
+        <h3>文章封面</h3>
+        <div className="review-covers">{[old.coverImage, post.coverImage].map((url, i) =>
+          <div key={i}><small>{i ? "本次封面" : "原封面"}</small>
+            {url ? <SafeImage src={url} alt={i ? "本次封面" : "原封面"} width={240} height={140} /> : "无"}</div>
+        )}</div>
+      </div>}
+      {bodyChanged && <div><h3>正文</h3>
+        {lines ? lines.map(({ added, removed, value, count }, i) => {
+          if (added) return <ins key={i}>＋ {value}</ins>
+          if (removed) return <del key={i}>− {value}</del>
+          return count > 5
+            ? <details key={i}><summary>展开 {count} 行相同内容</summary><pre>{value}</pre></details>
+            : <pre key={i}>{value}</pre>
+        }) : <><del>− {old.content}</del><ins>＋ {post.content}</ins></>}
+      </div>}
+    </section>
+  )
+}
 
-        {/* Floating Close Button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="关闭文章预览"
-          className="absolute top-4 right-4 z-50 rounded-full bg-black/10 hover:bg-black/20 dark:bg-white/10 dark:hover:bg-white/20 backdrop-blur-md"
-          onClick={() => onOpenChange(false)}
-        >
-          <X className="w-5 h-5" />
-        </Button>
+const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" })
+function formatDate(value: string) {
+  return date.format(new Date(value)).replaceAll("-", ".")
+}
 
-        <ScrollArea className="h-full w-full">
-          <div className="min-h-screen pb-20">
-            {/* Hero Header */}
-            <div className="relative w-full min-h-[320px] bg-neutral-900 dark:bg-black overflow-hidden">
-              {post.coverImage && (
-                <div className="absolute inset-0 opacity-60">
-                  <SafeImage src={post.coverImage} alt={post.title} fill sizes="min(56rem, 100vw)" className="object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#fafafa] dark:from-[#050505] via-transparent to-transparent" />
-                </div>
-              )}
-
-              <div className="container max-w-6xl mx-auto px-6 relative z-10">
-                <div className="flex min-h-[320px] items-end pt-10 pb-16 md:pt-14 md:pb-20">
-                  <div className="w-full max-w-4xl space-y-6">
-                  <h1 className="text-4xl md:text-5xl font-bold text-white leading-tight tracking-tight drop-shadow-sm break-words" style={{ overflowWrap: 'anywhere' }}>
-                    {post.title || '无标题文章'}
-                  </h1>
-
-                  <div className="flex flex-wrap items-center gap-4 text-sm font-medium text-neutral-400">
-                    <span className="bg-black/20 dark:bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2 text-white/90">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {formattedDate}
-                    </span>
-                    <span className="bg-black/20 dark:bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-2 text-white/90">
-                      <Clock className="w-3.5 h-3.5" />
-                      {readingTime}
-                    </span>
-                    <span className="bg-amber-500/80 backdrop-blur-md px-3 py-1 rounded-full border border-amber-400/50 text-white font-bold uppercase tracking-wider">
-                      实时预览模式
-                    </span>
-                  </div>
-
-                  {post.tags && post.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {post.tags.map((tag) => {
-                        const styles = getTagStyles(tag)
-                        return (
-                          <span
-                            key={tag}
-                            className="group relative overflow-hidden backdrop-blur-md px-3 py-1 rounded-full transition-all flex items-center gap-1.5"
-                            style={{
-                              backgroundColor: styles.backgroundColor,
-                              color: '#ffffff',
-                              border: `1px solid ${styles.borderColor}`,
-                            }}
-                          >
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/30 to-transparent opacity-50" />
-                            <Tag className="relative z-10 w-3 h-3 opacity-70" />
-                            <span className="relative z-10 text-xs font-bold uppercase tracking-wider shadow-sm">{tag}</span>
-                          </span>
-                        )
-                      })}
-                    </div>
-                  )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="container max-w-6xl mx-auto px-6 -mt-12 relative z-20">
-              <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
-                {/* Main Content */}
-                <div className="bg-white dark:bg-neutral-900 rounded-3xl p-8 md:p-10 shadow-xl border border-black/5 dark:border-white/5">
-                  <MarkdownRenderer content={post.content} />
-
-                  {/* Mock Comments */}
-                  <div className="mt-12 pt-12 border-t border-black/5 dark:border-white/5 opacity-50">
-                    <h3 className="font-bold mb-4">评论区 (预览模式不可用)</h3>
-                    <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 text-center text-sm text-neutral-400">
-                      评论功能将在文章发布后开启
-                    </div>
-                  </div>
-                </div>
-
-                {/* Sidebar */}
-                <div className="space-y-8">
-                  <div className="bg-white dark:bg-neutral-900 rounded-3xl p-6 shadow-sm border border-black/5 dark:border-white/5 sticky top-24">
-                    <h3 className="font-bold mb-6 text-sm uppercase tracking-widest text-neutral-400">About Author</h3>
-                    <div className="flex flex-col items-center text-center">
-                      <div className="w-20 h-20 rounded-full bg-neutral-100 dark:bg-neutral-800 mb-4 overflow-hidden">
-                         <div className="w-full h-full flex items-center justify-center text-neutral-300">
-                           <User className="w-8 h-8" />
-                         </div>
-                      </div>
-                      <h4 className="font-bold text-lg mb-1">{post.author?.display_name || '当前用户'}</h4>
-                      <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                        {post.author?.bio || '预览模式作者信息'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+export function PostPreviewModal({ post, original, saving, onClose, onPublish, returnLabel = "继续编辑" }: PreviewProps) {
+  const [compare, setCompare] = useState(Boolean(onPublish && original?.published))
+  const [createdAt] = useState(() => original?.created_at ?? new Date().toISOString())
+  const time = useMemo(() => readingMinutes(readingText(normalizeMarkdownBlockBoundaries(post.content))), [post.content])
+  const parts = titleSegments(post.title || "未命名文章")
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !saving) onClose() }}>
+      <DialogContent showCloseButton={false} className="studio writer-preview" aria-busy={saving}>
+        <DialogTitle className="sr-only">{onPublish ? "发布前核对" : "文章预览"}</DialogTitle>
+        <DialogDescription className="sr-only">检查文章标题、封面、标签和正文。</DialogDescription>
+        <header className="review-top">
+          <div className="studio-tabs">
+            <button type="button" aria-pressed={!compare} onClick={() => setCompare(false)}>阅读预览</button>
+            {original && <button type="button" aria-pressed={compare} onClick={() => setCompare(true)}>修改对照</button>}
           </div>
-        </ScrollArea>
+          <button type="button" aria-label="关闭文章预览" disabled={saving} onClick={onClose}><X size={19} /></button>
+        </header>
+        <div className="review-scroll" key={String(compare)}>
+          <div className="review-sheet">
+            <h1>{parts.length > 1 ? parts.map((part, i) => <span key={i}>{part}</span>) : parts[0]}</h1>
+            <div className="review-meta">
+              <div>
+                <time dateTime={createdAt}><CalendarDays />{formatDate(createdAt)}</time>
+                <span><Clock3 />约 {time} 分钟</span>
+                {post.tags.length > 0 && <span><Tags />{post.tags.join("  ·  ")}</span>}
+              </div>
+              {post.coverImage && <SafeImage src={post.coverImage} alt="文章封面" width={92} height={55} />}
+            </div>
+            {compare && original ? <Changes post={post} original={original} /> :
+              <MarkdownRenderer readingPreview content={post.content || "还没有正文。"} />}
+          </div>
+        </div>
+        {onPublish && <footer>
+          <span>{original?.published ? "确认后，读者将看到本次修订。" : "确认后，文章将公开显示。"}</span>
+          <Button variant="outline" disabled={saving} onClick={onClose}>{returnLabel}</Button>
+          <Button disabled={saving} onClick={onPublish}><Send />{saving ? "发布中…" : "确认发布"}</Button>
+        </footer>}
       </DialogContent>
     </Dialog>
   )

@@ -1,37 +1,24 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { ArrowUpRight, Check, Clock3, Inbox, Trash2, UserRound } from "lucide-react"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import {
-  CheckCircle,
-  Trash2,
-  ExternalLink,
-  MessageSquare,
-  Clock,
-  User
-} from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { toast } from '@/hooks/use-toast'
-import { SafeImage } from '@/components/ui/safe-image'
-import { getPostPath } from '@/features/posts/post-path'
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { getPostPath } from "@/features/posts/post-path"
+import { toast } from "@/hooks/use-toast"
+import { accountName } from "@/features/studio/account"
+import { SafeImage } from "@/components/ui/safe-image"
+import "./moderation.css"
 
 interface Comment {
   id: string
   content: string
+  parent_id: string | null
   approved: boolean
   created_at: string
   user: {
@@ -44,261 +31,127 @@ interface Comment {
     id: string
     title: string
     public_id: number
-  }
+  } | null
 }
 
 interface CommentManagementProps {
   initialComments: Comment[]
+  guestbookUrl: string
+  reader?: string
 }
 
-export function CommentManagement({ initialComments }: CommentManagementProps) {
+export function CommentManagement({ initialComments, guestbookUrl, reader = "" }: CommentManagementProps) {
   const router = useRouter()
   const [comments, setComments] = useState(initialComments)
   const [loading, setLoading] = useState<string | null>(null)
   const [commentToDelete, setCommentToDelete] = useState<Comment | null>(null)
 
-  const pendingComments = comments.filter(c => !c.approved)
-  const approvedComments = comments.filter(c => c.approved)
+  const [source, setSource] = useState("all")
+  const [tab, setTab] = useState<"待审核" | "已批准" | "全部">("待审核")
+  const visible = comments.filter(row => {
+    if (source === "all") return true
+    if (source === "posts") return !!row.post
+    if (source === "friends") return !row.post && row.content.startsWith("[友链申请]\n")
+    return !row.post
+  })
+  const pending = visible.filter(row => !row.approved)
+  const lists = { 待审核: pending, 已批准: visible.filter(row => row.approved), 全部: visible }
+  const byId = new Map(comments.map(row => [row.id, row]))
 
-  const handleApprove = async (commentId: string) => {
-    setLoading(commentId)
+  async function moderate(comment: Comment, remove: boolean) {
+    if (loading) return
+    setLoading(comment.id)
     try {
-      const res = await fetch(`/api/admin/comments/${commentId}`, {
-        method: 'PATCH',
-      })
-
-      if (!res.ok) throw new Error('Failed to approve comment')
-
-      setComments(prev =>
-        prev.map(c => c.id === commentId ? { ...c, approved: true } : c)
-      )
-      toast.success('评论已批准')
+      const result = await fetch("/api/admin/comments/" + comment.id, { method: remove ? "DELETE" : "PATCH" })
+      if (!result.ok) {
+        const resultBody = await result.json()
+        throw new Error(resultBody.error || "操作失败，请重试。")
+      }
+      if (remove) {
+        const removed = new Set([comment.id])
+        for (const row of comments.toReversed()) {
+          if (row.parent_id && removed.has(row.parent_id)) removed.add(row.id)
+        }
+        setComments(rows => rows.filter(row => !removed.has(row.id)))
+        setCommentToDelete(null)
+        toast.success("评论已删除")
+      } else {
+        setComments(rows => rows.map(item => item.id === comment.id ? { ...item, approved: true } : item))
+        toast.success("评论已批准")
+      }
       router.refresh()
     } catch (error) {
-      console.error('Approve error:', error)
-      toast.error('批准评论失败')
+      toast.error(error instanceof Error ? error.message : "操作失败，请重试。")
     } finally {
       setLoading(null)
     }
   }
 
-  const handleDelete = async () => {
-    if (!commentToDelete) return
-
-    setLoading(commentToDelete.id)
-    try {
-      const res = await fetch(`/api/admin/comments/${commentToDelete.id}`, {
-        method: 'DELETE',
-      })
-
-      if (!res.ok) throw new Error('Failed to delete comment')
-
-      setComments(prev => prev.filter(c => c.id !== commentToDelete.id))
-      toast.success('评论已删除')
-      setCommentToDelete(null)
-      router.refresh()
-    } catch (error) {
-      console.error('Delete error:', error)
-      toast.error('删除评论失败')
-    } finally {
-      setLoading(null)
-    }
-  }
-
-  const CommentCard = ({ comment }: { comment: Comment }) => (
-    <Card className="border-black/[0.03] dark:border-white/[0.03] rounded-2xl">
-      <CardContent className="p-6">
-        <div className="flex items-start gap-4">
-          {/* User Avatar */}
-          <div className="relative w-10 h-10 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden flex-shrink-0">
-            {comment.user.avatar_url ? (
-              <SafeImage
-                src={comment.user.avatar_url}
-                alt={comment.user.display_name || '用户头像'}
-                fill
-                sizes="40px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <User className="w-5 h-5 text-neutral-400" />
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            {/* User Info & Status */}
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <span className="font-medium text-sm">
-                {comment.user.display_name}
-              </span>
-              <span className="text-xs text-neutral-400">
-                {comment.user.email}
-              </span>
-              {comment.approved ? (
-                <Badge variant="outline" className="text-green-600 border-green-600 bg-green-50 dark:bg-green-900/20">
-                  已批准
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="text-orange-600 border-orange-600 bg-orange-50 dark:bg-orange-900/20">
-                  待审核
-                </Badge>
-              )}
-            </div>
-
-            {/* Comment Content */}
-            <p className="text-sm text-neutral-700 dark:text-neutral-300 mb-3 leading-relaxed">
-              {comment.content}
-            </p>
-
-            {/* Meta Info */}
-            <div className="flex items-center gap-4 text-xs text-neutral-500 mb-4">
-              <div className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {new Date(comment.created_at).toLocaleString('zh-CN')}
-              </div>
-              <Link
-                href={getPostPath(comment.post.public_id)}
-                className="flex items-center gap-1 hover:text-black dark:hover:text-white transition-colors"
-              >
-                <MessageSquare className="w-3 h-3" />
-                {comment.post.title}
-                <ExternalLink className="w-3 h-3" />
-              </Link>
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2">
-              {!comment.approved && (
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => handleApprove(comment.id)}
-                  disabled={loading === comment.id}
-                  className="rounded-full bg-green-600 hover:bg-green-700 text-white"
-                >
-                  <CheckCircle className="w-4 h-4 mr-1" />
-                  批准
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCommentToDelete(comment)}
-                disabled={loading === comment.id}
-                className="rounded-full border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/20"
-              >
-                <Trash2 className="w-4 h-4 mr-1" />
-                删除
-              </Button>
-            </div>
-          </div>
+  return <div className="moderation">
+    <div className="studio-library">
+      <div className="studio-tabs">
+        {Object.entries(lists).map(([name, rows]) =>
+          <button key={name} type="button" onClick={() => setTab(name as keyof typeof lists)} aria-pressed={name === tab}>
+            {name} {rows.length}
+          </button>)}
+      </div>
+      <label>来源
+        <select value={source} onChange={e => setSource(e.target.value)}>
+          <option value="all">全部来源</option>
+          <option value="posts">文章评论</option>
+          <option value="guestbook">留言簿</option>
+          <option value="friends">友链申请</option>
+        </select>
+      </label>
+    </div>
+    {!lists[tab].length && <p className="studio-empty">
+      <Inbox size={17} />{tab === "待审核" ? "没有待审核的留言。" : "这里还没有留言。"}
+    </p>}
+    {lists[tab].map(comment => {
+      const parent = comment.parent_id && byId.get(comment.parent_id)
+      return <article className="moderation-line" key={comment.id}>
+        <span className="member-avatar" aria-hidden="true">
+          {comment.user.avatar_url ? <SafeImage src={comment.user.avatar_url} alt="" height={96} width={96} /> :
+            comment.user.display_name?.trim() ? Array.from(comment.user.display_name.trim())[0] : <UserRound />}
+        </span>
+        <div>
+          <header>
+            <strong>{accountName(comment.user)}</strong>
+            <span>{comment.user.email}</span>
+            <small data-approved={comment.approved}>{comment.approved ? "已批准" : "待审核"}</small>
+          </header>
+          {parent && <blockquote>回复 {accountName(parent.user)}　{parent.content}</blockquote>}
+          <p>{comment.content}</p>
+          <footer>
+            <time dateTime={comment.created_at}><Clock3 size={14} />
+              {new Date(comment.created_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", dateStyle: "medium", timeStyle: "short" })}
+            </time>
+            <Link href={comment.post ? reader + getPostPath(comment.post.public_id) : guestbookUrl}
+              target="_blank" rel="noopener noreferrer">{comment.post?.title ?? "留言簿"} <ArrowUpRight size={14} /></Link>
+          </footer>
         </div>
-      </CardContent>
-    </Card>
-  )
-
-  return (
-    <>
-    <Tabs defaultValue="pending" className="w-full">
-      <TabsList className="mb-6 bg-white dark:bg-neutral-900 border border-black/[0.03] dark:border-white/[0.03] p-1 rounded-2xl">
-        <TabsTrigger value="pending" className="rounded-xl">
-          待审核 ({pendingComments.length})
-        </TabsTrigger>
-        <TabsTrigger value="approved" className="rounded-xl">
-          已批准 ({approvedComments.length})
-        </TabsTrigger>
-        <TabsTrigger value="all" className="rounded-xl">
-          全部 ({comments.length})
-        </TabsTrigger>
-      </TabsList>
-
-      {/* Pending Comments */}
-      <TabsContent value="pending" className="space-y-4">
-        {pendingComments.length === 0 ? (
-          <Card className="border-dashed border-2 border-black/5 dark:border-white/5 rounded-3xl">
-            <CardContent className="p-12 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-green-500" />
-              </div>
-              <p className="text-neutral-500">暂无待审核评论</p>
-            </CardContent>
-          </Card>
-        ) : (
-          pendingComments.map(comment => (
-            <CommentCard key={comment.id} comment={comment} />
-          ))
-        )}
-      </TabsContent>
-
-      {/* Approved Comments */}
-      <TabsContent value="approved" className="space-y-4">
-        {approvedComments.length === 0 ? (
-          <Card className="border-dashed border-2 border-black/5 dark:border-white/5 rounded-3xl">
-            <CardContent className="p-12 text-center">
-              <p className="text-neutral-500">暂无已批准评论</p>
-            </CardContent>
-          </Card>
-        ) : (
-          approvedComments.map(comment => (
-            <CommentCard key={comment.id} comment={comment} />
-          ))
-        )}
-      </TabsContent>
-
-      {/* All Comments */}
-      <TabsContent value="all" className="space-y-4">
-        {comments.length === 0 ? (
-          <Card className="border-dashed border-2 border-black/5 dark:border-white/5 rounded-3xl">
-            <CardContent className="p-12 text-center">
-              <p className="text-neutral-500">暂无评论</p>
-            </CardContent>
-          </Card>
-        ) : (
-          comments.map(comment => (
-            <CommentCard key={comment.id} comment={comment} />
-          ))
-        )}
-      </TabsContent>
-    </Tabs>
-
-    <AlertDialog
-      open={!!commentToDelete}
-      onOpenChange={(open) => {
-        // Keep the confirmation open while the destructive request is in
-        // flight. A failed request still leaves the dialog available for a
-        // retry.
-        if (!open && loading === commentToDelete?.id) return
-        if (!open) setCommentToDelete(null)
-      }}
-    >
-      <AlertDialogContent className="rounded-3xl">
+        <div className="moderation-actions">
+          {!comment.approved && <Button size="sm" disabled={!!loading} onClick={() => moderate(comment,false)}><Check />批准</Button>}
+          <Button size="sm" variant="ghost" disabled={!!loading} onClick={() => setCommentToDelete(comment)}><Trash2 />删除</Button>
+        </div>
+      </article>
+    })}
+    <AlertDialog open={!!commentToDelete} onOpenChange={open => {
+      if (!open && !loading) setCommentToDelete(null)
+    }}>
+      <AlertDialogContent className="studio member-confirm">
         <AlertDialogHeader>
           <AlertDialogTitle>确认删除评论？</AlertDialogTitle>
-          <AlertDialogDescription>
-            此操作无法撤销。评论删除后，文章页和后台统计会同步更新。
-          </AlertDialogDescription>
+          <AlertDialogDescription>这条评论和下面的回复都会被删除，无法撤销。</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel
-            className="rounded-full"
-            disabled={loading === commentToDelete?.id}
-          >
-            取消
-          </AlertDialogCancel>
-          <AlertDialogAction
-            className="rounded-full bg-red-500 hover:bg-red-600"
-            disabled={loading === commentToDelete?.id}
-            onClick={(event) => {
-              event.preventDefault()
-              handleDelete()
-            }}
-          >
-            {loading === commentToDelete?.id ? '删除中...' : '确认删除'}
-          </AlertDialogAction>
+          <AlertDialogCancel disabled={!!loading}>取消</AlertDialogCancel>
+          <AlertDialogAction data-remove="true" disabled={!!loading} onClick={event => {
+            event.preventDefault()
+            if (commentToDelete) void moderate(commentToDelete,true)
+          }}>{loading ? "删除中…" : "确认删除"}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    </>
-  )
+  </div>
 }

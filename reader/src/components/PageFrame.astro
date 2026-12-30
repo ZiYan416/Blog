@@ -1,0 +1,61 @@
+---
+import Moon from './Moon.astro'
+import { config } from '../lib/site'
+import { lang, languages, locales, localPath, sections, text, type Locale } from '../lib/i18n'
+
+interface Props {
+  locale: Locale
+  path: string
+  classicPath: string
+  article?: number
+}
+const { locale, path, classicPath, article } = Astro.props
+const t = text[locale]
+---
+<a class="skip" href="#main">{t.skip}</a>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a href={localPath(locale,'/')} class="brand" aria-label={t.home}><span class="mark"></span>Blog</a>
+    <nav aria-label={t.navigation}>
+      <div class="nav-links" id="nav-links">
+        <a href={localPath(locale,'/post/')} aria-current={path === '/post/' ? 'page' : /^\/(post|tag)\//.test(path) ? 'location' : undefined}>{t.posts}</a>
+        {sections.map(key => <a href={localPath(locale,'/'+key+'/')} aria-current={path === '/'+key+'/' ? 'page' : undefined}>{t[key]}</a>)}
+        <details class="projects">
+          <summary>{t.more}</summary>
+          <div class="menu">
+            <a class="signature" href={config.settings.links.home} data-project="home" aria-label={'Suzi Jay · '+t.mainSite}></a>
+            <a href={config.settings.links.images} data-project="images">{t.images}<span aria-hidden="true">↗</span></a>
+            <a href={config.settings.links.status} data-project="status">{t.status}<span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+      </div>
+      <a class="icon search-link" href={localPath(locale,'/search/')} aria-current={path==='/search/'?'page':undefined} aria-label={t.search} title={t.search+' (Ctrl / ⌘ K)'} aria-keyshortcuts="Control+k Meta+k">
+        <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button id="theme" class="icon" type="button" aria-label={t.theme} hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
+          <g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
+          <path class="crescent" d="M21 14a9.3 9.3 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/>
+        </svg>
+      </button>
+      <details class="languages">
+        <summary aria-label={t.language} title={t.language}>{locale === 'zh' ? '中' : locale === 'ja' ? '日' : 'EN'}</summary>
+        <div class="menu">
+          {locales.map(code => <a href={path==='/404/' && code==='zh' ? '/404.html' : localPath(code,path)} lang={lang[code]} hreflang={lang[code]} aria-current={locale===code?'page':undefined}>{languages[code]}</a>)}
+        </div>
+      </details>
+      <button id="nav-toggle" aria-controls="nav-links" aria-label={t.navigation} aria-expanded="false" hidden>
+        <svg width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+    </nav>
+  </div>
+  {article && <div class="progress"></div>}
+</header>
+<main id="main" class="wrap"><slot /></main>
+<footer class="wrap foot">
+  <Moon />
+  <a href={config.settings.links.home} data-project="home" class="signature" aria-label={'Suzi Jay · '+t.mainSite}></a>
+  {config.studio ? <a href={config.studio + '/dashboard'}>{t.localAdmin} ↗</a>
+    : <a href={config.classic + classicPath} data-classic>{t.classic} <span aria-hidden="true">↗</span></a>}
+  <a href="#top">{t.top} ↑</a>
+</footer>

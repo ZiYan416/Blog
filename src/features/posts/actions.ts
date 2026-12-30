@@ -28,10 +28,12 @@ export async function toggleFeaturedStatus(id: string, currentStatus: boolean) {
     throw error
   }
 
-  const { error } = await supabase
+  const { data: post, error } = await supabase
     .from('posts')
     .update({ featured: !currentStatus })
     .eq('id', id)
+    .select('published')
+    .single()
 
   if (error) {
     return { error: error.message }
@@ -39,9 +41,8 @@ export async function toggleFeaturedStatus(id: string, currentStatus: boolean) {
 
   revalidatePath('/')
   revalidatePath('/post')
-  invalidatePublishedPosts()
-
-  return { success: true }
+  const readerBuild = await invalidatePublishedPosts(post.published)
+  return { success: true, readerBuild }
 }
 
 export async function deletePost(id: string) {
@@ -53,10 +54,12 @@ export async function deletePost(id: string) {
     throw error
   }
 
-  const { error } = await supabase
+  const { data: post, error } = await supabase
     .from('posts')
     .delete()
     .eq('id', id)
+    .select('published')
+    .single()
 
   if (error) {
     return { error: error.message }
@@ -64,7 +67,6 @@ export async function deletePost(id: string) {
 
   revalidatePath('/')
   revalidatePath('/post')
-  invalidatePublishedPosts()
-
-  return { success: true }
+  const readerBuild = await invalidatePublishedPosts(post.published)
+  return { success: true, readerBuild }
 }

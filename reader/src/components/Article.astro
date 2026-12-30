@@ -1,0 +1,117 @@
+---
+import { readingMinutes, titleSegments } from '../../../src/features/posts/reading'
+import { config, date, postsFor, hasVersion, postPath } from '../lib/site'
+import { lang, localPath, text, type Locale, tagName } from '../lib/i18n'
+import Shell from './Shell.astro'
+import Interactions from './Interactions.astro'
+import Guestbook from './Guestbook.astro'
+import OutboundNotice from './OutboundNotice.astro'
+import '../styles/article.css'
+interface Props { index: number; locale:Locale }
+const { index, locale } = Astro.props
+const t = text[locale]
+const posts = postsFor(locale)
+const post = posts[index]
+const path = postPath(post)
+const original = !hasVersion(locale,post.public_id)
+const contentLang = original ? 'zh-CN' : lang[locale]
+const url = (path:string) => localPath(locale,path)
+const levels = [...new Set(post.headings.map(h => h.depth))].sort().slice(0, 2)
+const chapters: { title: typeof post.headings[number]; children: typeof post.headings }[] = []
+for (const heading of post.headings) {
+  const parent = chapters.at(-1)
+  if (heading.depth === levels[0] || !parent) chapters.push({ title: heading, children: [] })
+  else if (heading.depth === levels[1]) parent.children.push(heading)
+}
+const minutes = readingMinutes(post.text, contentLang)
+const cover = post.cover
+const titleParts = titleSegments(post.title)
+const schema = JSON.stringify({
+  '@context':'https://schema.org','@type':'BlogPosting',headline:post.title,
+  image:cover ? config.site + cover.src : undefined,
+  datePublished:post.created_at,dateModified:post.updated_at,mainEntityOfPage:config.site+(original?path:url(path)),inLanguage:contentLang,
+  author:{'@type':'Person',name:'Suzi Jay',url:config.settings.links.home},
+}).replaceAll('<','\\u003c')
+---
+<Shell title={post.title+' · Suzi Jay'} description={post.excerpt || post.title} path={path} locale={locale} article={post.public_id} cover={cover}>
+  <script is:inline type="application/ld+json" set:html={schema}></script>
+  <div class:list={['reading', {'with-toc':chapters.length > 0}]}>
+    <header class="story">
+      <a class="back" href={url('/post/')}>← {t.all}</a>
+      <h1 lang={contentLang}>{titleParts.length === 1 ? post.title : titleParts.map(part => <span>{part}</span>)}</h1>
+      <div class="story-info">
+        <div class="meta">
+          <time datetime={post.created_at}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17.5h1m3 0h1"/></svg>
+            {date(post.created_at)}
+          </time>
+          <span class="duration">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></svg>
+            {t.duration.replace('{n}',String(minutes))}
+          </span>
+          {(config.studio || config.views) && <span class="story-views" data-views hidden title={t.readCount}>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="sr-only">{t.readCount}</span><span data-total></span>
+          </span>}
+          {post.tags.length > 0 && <span class="story-tags">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3.5h7.5l9 9a1.8 1.8 0 0 1 0 2.5L15 20.5a1.8 1.8 0 0 1-2.5 0l-9-9V4z"/><circle cx="8" cy="8" r="1.25"/></svg>
+            {post.tags.map(tag => <a href={url('/tag/'+tag.slug)}>{tagName(locale,tag.name)}</a>)}
+          </span>}
+          {original && <a class="original" href={path}>{t.original}</a>}
+        </div>
+        {cover && <a class="story-cover" href={cover.src} aria-label={t.cover} title={t.cover}>
+          <img src={cover.thumbnail} alt="" width={cover.width} height={cover.height} decoding="async" />
+        </a>}
+      </div>
+      {post.machineTranslated && <p class="translation-note">
+        {t.machine} <a href={path} hreflang="zh-CN">{t.viewSource} <span aria-hidden="true">↗</span></a>
+      </p>}
+    </header>
+    {chapters.length > 0 && <aside class="contents">
+      <a class="back" href={url('/post/')}>← {t.all}</a>
+      <details id="toc">
+        <summary>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>
+          {t.toc}
+        </summary>
+        <h2 class="contents-title">{t.toc}</h2>
+        <nav aria-label={t.toc} lang={contentLang}>
+          {chapters.map(({ title, children }, n) => (
+            <div class="toc-chapter">
+              <div class="toc-line">
+                <a href={'#'+encodeURIComponent(title.id)}>{title.text}</a>
+                {children.length > 0 && (
+                  <button type="button" hidden aria-label={t.subsections+' · '+title.text}
+                    aria-controls={'toc-items-'+n} aria-expanded="true">
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 3 5 5-5 5"/></svg>
+                  </button>
+                )}
+              </div>
+              {children.length > 0 && <div class="toc-items" id={'toc-items-'+n}>
+                {children.map(h => <a class="sub" href={'#'+encodeURIComponent(h.id)}>{h.text}</a>)}
+              </div>}
+            </div>
+          ))}
+        </nav>
+      </details>
+    </aside>}
+    <div class="article-body">
+      <OutboundNotice locale={locale} />
+      <article id="content" lang={contentLang}
+        data-code={t.code} data-copy={t.copy} data-copied={t.copied} data-select={t.select} data-zoom={t.zoom} set:html={post.html}></article>
+      {(config.studio || config.views) && <div data-reading-end aria-hidden="true"></div>}
+      {config.studio ? <Guestbook locale={locale} post={post.public_id} /> : <Interactions locale={locale} id={post.public_id} />}
+      <nav class="adjacent" aria-label={t.adjacent}>
+        {[[index-1,t.prev],[index+1,t.next]].map(([n,label])=>{
+          const other=posts[Number(n)]
+          return other && <a href={url(postPath(other))}><span>{label}</span>{other.title}</a>
+        })}
+      </nav>
+    </div>
+  </div>
+  <dialog class="lightbox" aria-label={t.zoom}>
+    <form method="dialog"><button aria-label={t.closeZoom}>×</button></form>
+    <img alt="" id="zoom" />
+  </dialog>
+</Shell>
+<script src="../scripts/article.ts"></script>

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="container max-w-3xl mx-auto px-8 md:px-6 py-12 md:py-24">
       <header className="mb-6 md:mb-8 border-b border-black/5 dark:border-white/5 pb-6 md:pb-8">
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-4">隐私政策</h1>
-        <p className="text-sm text-neutral-500">更新日期：2026年2月4日</p>
+        <p className="text-sm text-neutral-500">更新日期：2026年12月30日</p>
       </header>
 
       <div className="prose prose-neutral dark:prose-invert max-w-none prose-headings:font-bold prose-h3:text-lg md:prose-h3:text-xl prose-p:text-neutral-600 dark:prose-p:text-neutral-400 prose-li:text-neutral-600 dark:prose-li:text-neutral-400">
@@ -27,7 +27,8 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li><strong>账户信息：</strong>如果您选择登录，我们会通过 Supabase Auth 和 OAuth 提供商（如 GitHub）收集您的电子邮箱地址、头像和显示名称。这些信息仅用于身份验证和个性化展示。</li>
-          <li><strong>使用数据：</strong>我们可能会收集有关您如何访问和使用本网站的非个人识别信息，例如浏览器类型、访问时间、页面浏览量等。这些数据用于分析网站流量和优化用户体验。</li>
+          <li><strong>新版阅读统计</strong>　开启统计后，博客按天汇总页面浏览量、文章阅读和到达文末的次数，以及来源类别、设备类型、界面语言、搜索和无结果次数、404 次数、项目入口点击次数。公开评论和留言按条数汇总。</li>
+          <li>浏览器在当前标签页的会话存储中标记已读文章，刷新和切换语言不会重复计入阅读量。统计请求不带登录 Cookie。博客统计库不保存 IP 地址、访客标识、搜索词、完整来源网址或找不到的具体路径。托管服务的运行日志与博客统计分开。</li>
         </ul>
 
         <h3>2. 信息使用</h3>

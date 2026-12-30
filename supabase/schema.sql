@@ -85,28 +85,6 @@ ALTER TABLE public.posts
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW(),
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
-WITH public_id_base AS (
-  SELECT COALESCE(MAX(public_id), 99999) AS value
-  FROM public.posts
-),
-numbered_posts AS (
-  SELECT
-    post.id,
-    (public_id_base.value + ROW_NUMBER() OVER (
-      ORDER BY post.created_at, post.id
-    ))::INTEGER AS public_id
-  FROM public.posts AS post
-  CROSS JOIN public_id_base
-  WHERE post.public_id IS NULL
-)
-UPDATE public.posts AS post
-SET public_id = numbered_posts.public_id
-FROM numbered_posts
-WHERE post.id = numbered_posts.id;
-
-ALTER TABLE public.posts
-  ALTER COLUMN public_id SET NOT NULL;
-
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -117,6 +95,28 @@ BEGIN
       AND attidentity <> ''
       AND NOT attisdropped
   ) THEN
+    WITH public_id_base AS (
+      SELECT COALESCE(MAX(public_id), 99999) AS value
+      FROM public.posts
+    ),
+    numbered_posts AS (
+      SELECT
+        post.id,
+        (public_id_base.value + ROW_NUMBER() OVER (
+          ORDER BY post.created_at, post.id
+        ))::INTEGER AS public_id
+      FROM public.posts AS post
+      CROSS JOIN public_id_base
+      WHERE post.public_id IS NULL
+    )
+    UPDATE public.posts AS post
+    SET public_id = numbered_posts.public_id
+    FROM numbered_posts
+    WHERE post.id = numbered_posts.id;
+
+    ALTER TABLE public.posts
+      ALTER COLUMN public_id SET NOT NULL;
+
     ALTER TABLE public.posts
       ALTER COLUMN public_id ADD GENERATED ALWAYS AS IDENTITY (START WITH 100000);
   END IF;
@@ -1082,7 +1082,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  UPDATE public.posts
+  UPDATE public.posts AS post
   SET
     title = p_title,
     slug = p_new_slug,
@@ -1312,11 +1312,46 @@ CREATE TRIGGER set_profiles_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION public.update_updated_at_column();
 
+-- Reading an article must not invalidate an editor's revision.
 DROP TRIGGER IF EXISTS set_posts_updated_at ON public.posts;
 CREATE TRIGGER set_posts_updated_at
-  BEFORE UPDATE ON public.posts
+  BEFORE UPDATE OF title, slug, excerpt, content, cover_image, published, published_at, featured, category, author_id ON public.posts
   FOR EACH ROW
   EXECUTE FUNCTION public.update_updated_at_column();
+
+-- Lock the reviewed version for the entire post + tags transaction.
+CREATE OR REPLACE FUNCTION public.update_reviewed_post(
+  p_post_id UUID, p_expected_updated_at TIMESTAMPTZ, p_current_slug TEXT,
+  p_title TEXT, p_new_slug TEXT, p_content TEXT, p_excerpt TEXT, p_cover_image TEXT,
+  p_tag_names TEXT[], p_tag_slugs TEXT[], p_category TEXT, p_published BOOLEAN
+)
+RETURNS SETOF public.posts
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+
+  PERFORM 1 FROM public.posts
+    WHERE id = p_post_id AND slug = p_current_slug AND updated_at = p_expected_updated_at
+    FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Article version conflict' USING ERRCODE = 'PT409';
+  END IF;
+
+  RETURN QUERY SELECT * FROM public.update_post_with_tags(
+    p_current_slug, p_title, p_new_slug, p_content, p_excerpt, p_cover_image,
+    p_tag_names, p_tag_slugs, p_category, p_published
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.update_reviewed_post(
+  UUID, TIMESTAMPTZ, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], TEXT[], TEXT, BOOLEAN
+) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_reviewed_post(
+  UUID, TIMESTAMPTZ, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[], TEXT[], TEXT, BOOLEAN
+) TO authenticated;
 
 DROP TRIGGER IF EXISTS set_post_autosaves_updated_at ON public.post_autosaves;
 CREATE TRIGGER set_post_autosaves_updated_at
@@ -1647,3 +1682,458 @@ GRANT ALL ON TABLE
   public.comments,
   public.stats_snapshots
 TO service_role;
+
+-- ============================================================================
+-- 12. Translation drafts, published translations and revision checks
+-- ============================================================================
+
+-- Manual translations keep private working copies separate from public releases.
+ALTER TABLE public.posts
+  ADD COLUMN IF NOT EXISTS translation_revision INTEGER NOT NULL DEFAULT 1
+  CHECK (translation_revision >= 1);
+
+CREATE OR REPLACE FUNCTION public.set_post_translation_revision()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.translation_revision := 1;
+  ELSIF NEW.translation_revision IS DISTINCT FROM OLD.translation_revision THEN
+    RAISE EXCEPTION 'Translation revision is managed by the database' USING ERRCODE = '42501';
+  ELSIF ROW(NEW.title, NEW.content, NEW.excerpt)
+      IS DISTINCT FROM ROW(OLD.title, OLD.content, OLD.excerpt) THEN
+    NEW.translation_revision := OLD.translation_revision + 1;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.set_post_translation_revision() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS set_post_translation_revision ON public.posts;
+CREATE TRIGGER set_post_translation_revision
+  BEFORE INSERT OR UPDATE OF title, content, excerpt, translation_revision ON public.posts
+  FOR EACH ROW EXECUTE FUNCTION public.set_post_translation_revision();
+
+CREATE TABLE IF NOT EXISTS public.post_translation_drafts (
+  post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+  locale TEXT NOT NULL CHECK (locale IN ('en', 'ja')),
+  source_revision INTEGER NOT NULL CHECK (source_revision >= 1),
+  title TEXT NOT NULL CHECK (char_length(title) <= 200),
+  excerpt TEXT NOT NULL DEFAULT '' CHECK (char_length(excerpt) <= 500),
+  content TEXT NOT NULL CHECK (char_length(content) <= 2000000),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (post_id, locale)
+);
+
+CREATE TABLE IF NOT EXISTS public.post_translations (
+  post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+  locale TEXT NOT NULL CHECK (locale IN ('en', 'ja')),
+  source_revision INTEGER NOT NULL CHECK (source_revision >= 1),
+  title TEXT NOT NULL CHECK (char_length(title) <= 200 AND title ~ '[^[:space:]]'),
+  excerpt TEXT NOT NULL DEFAULT '' CHECK (char_length(excerpt) <= 500),
+  content TEXT NOT NULL CHECK (char_length(content) <= 2000000 AND content ~ '[^[:space:]]'),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (post_id, locale)
+);
+
+ALTER TABLE public.post_translation_drafts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.post_translations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.post_translation_drafts, public.post_translations FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.post_translation_drafts TO authenticated;
+GRANT SELECT ON public.post_translations TO anon, authenticated;
+GRANT ALL ON public.post_translation_drafts, public.post_translations TO service_role;
+
+DROP POLICY IF EXISTS "Admins can read translation drafts" ON public.post_translation_drafts;
+CREATE POLICY "Admins can read translation drafts" ON public.post_translation_drafts
+  FOR SELECT TO authenticated USING ((SELECT public.is_current_user_admin()));
+
+DROP POLICY IF EXISTS "Read current translations" ON public.post_translations;
+CREATE POLICY "Read current translations" ON public.post_translations
+  FOR SELECT TO anon, authenticated USING (
+    EXISTS (
+      SELECT 1 FROM public.posts AS source
+      WHERE source.id = post_translations.post_id
+        AND source.published
+        AND source.translation_revision = post_translations.source_revision
+    )
+  );
+DROP POLICY IF EXISTS "Admins can inspect outdated translations" ON public.post_translations;
+CREATE POLICY "Admins can inspect outdated translations" ON public.post_translations
+  FOR SELECT TO authenticated USING ((SELECT public.is_current_user_admin()));
+
+-- Lock the source first so source edits and concurrent admin requests cannot
+-- change the checked version between the comparisons and the write.
+CREATE OR REPLACE FUNCTION public.save_post_translation_draft(
+  p_post_id UUID, p_locale TEXT, p_source_revision INTEGER,
+  p_title TEXT, p_excerpt TEXT, p_content TEXT, p_expected_updated_at TIMESTAMPTZ
+)
+RETURNS public.post_translation_drafts
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  revision INTEGER;
+  draft public.post_translation_drafts;
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+  SELECT translation_revision INTO revision FROM public.posts WHERE id = p_post_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Post does not exist' USING ERRCODE = 'P0002';
+  END IF;
+  IF revision IS DISTINCT FROM p_source_revision THEN
+    RAISE EXCEPTION 'Source revision changed' USING ERRCODE = 'PT409';
+  END IF;
+
+  SELECT * INTO draft FROM public.post_translation_drafts
+    WHERE post_id = p_post_id AND locale = p_locale;
+  IF draft.updated_at IS DISTINCT FROM p_expected_updated_at THEN
+    RAISE EXCEPTION 'Draft changed' USING ERRCODE = 'PT409';
+  END IF;
+
+  INSERT INTO public.post_translation_drafts AS previous
+    (post_id, locale, source_revision, title, excerpt, content)
+  VALUES (p_post_id, p_locale, p_source_revision, p_title, p_excerpt, p_content)
+  ON CONFLICT (post_id, locale) DO UPDATE SET
+    source_revision = EXCLUDED.source_revision, title = EXCLUDED.title,
+    excerpt = EXCLUDED.excerpt, content = EXCLUDED.content,
+    updated_at = GREATEST(clock_timestamp(), previous.updated_at + INTERVAL '1 microsecond')
+  RETURNING * INTO draft;
+  RETURN draft;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.publish_post_translation(
+  p_post_id UUID, p_locale TEXT, p_source_revision INTEGER, p_expected_updated_at TIMESTAMPTZ
+)
+RETURNS public.post_translations
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  source RECORD;
+  draft public.post_translation_drafts;
+  published_translation public.post_translations;
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+  SELECT published, translation_revision INTO source FROM public.posts WHERE id = p_post_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Post does not exist' USING ERRCODE = 'P0002';
+  END IF;
+  IF NOT source.published OR source.translation_revision IS DISTINCT FROM p_source_revision THEN
+    RAISE EXCEPTION 'Source changed or unpublished' USING ERRCODE = 'PT409';
+  END IF;
+  SELECT * INTO draft FROM public.post_translation_drafts
+    WHERE post_id = p_post_id AND locale = p_locale;
+  IF NOT FOUND OR draft.updated_at IS DISTINCT FROM p_expected_updated_at
+      OR draft.source_revision IS DISTINCT FROM source.translation_revision THEN
+    RAISE EXCEPTION 'Draft changed or outdated' USING ERRCODE = 'PT409';
+  END IF;
+  IF draft.title !~ '[^[:space:]]' OR draft.content !~ '[^[:space:]]' THEN
+    RAISE EXCEPTION 'Title and content are required' USING ERRCODE = 'PT422';
+  END IF;
+
+  INSERT INTO public.post_translations AS previous
+    (post_id, locale, source_revision, title, excerpt, content)
+  VALUES (draft.post_id, draft.locale, draft.source_revision, draft.title, draft.excerpt, draft.content)
+  ON CONFLICT (post_id, locale) DO UPDATE SET
+    source_revision = EXCLUDED.source_revision, title = EXCLUDED.title,
+    excerpt = EXCLUDED.excerpt, content = EXCLUDED.content,
+    updated_at = GREATEST(clock_timestamp(), previous.updated_at + INTERVAL '1 microsecond')
+  RETURNING * INTO published_translation;
+  RETURN published_translation;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.withdraw_post_translation(
+  p_post_id UUID, p_locale TEXT, p_expected_updated_at TIMESTAMPTZ
+)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM public.post_translations
+  WHERE post_id = p_post_id AND locale = p_locale AND updated_at = p_expected_updated_at;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Published translation changed' USING ERRCODE = 'PT409';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION
+  public.save_post_translation_draft(UUID, TEXT, INTEGER, TEXT, TEXT, TEXT, TIMESTAMPTZ),
+  public.publish_post_translation(UUID, TEXT, INTEGER, TIMESTAMPTZ),
+  public.withdraw_post_translation(UUID, TEXT, TIMESTAMPTZ)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION
+  public.save_post_translation_draft(UUID, TEXT, INTEGER, TEXT, TEXT, TEXT, TIMESTAMPTZ),
+  public.publish_post_translation(UUID, TEXT, INTEGER, TIMESTAMPTZ),
+  public.withdraw_post_translation(UUID, TEXT, TIMESTAMPTZ)
+TO authenticated;
+
+-- Existing releases are reviewed copies. A manual publication always takes precedence.
+ALTER TABLE public.post_translations
+  ADD COLUMN IF NOT EXISTS is_machine BOOLEAN NOT NULL DEFAULT false;
+
+CREATE OR REPLACE FUNCTION public.publish_post_translation(
+  p_post_id UUID, p_locale TEXT, p_source_revision INTEGER, p_expected_updated_at TIMESTAMPTZ
+)
+RETURNS public.post_translations
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  source RECORD;
+  draft public.post_translation_drafts;
+  published_translation public.post_translations;
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+  SELECT published, translation_revision INTO source FROM public.posts WHERE id = p_post_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Post does not exist' USING ERRCODE = 'P0002';
+  END IF;
+  IF source.published IS NOT TRUE OR source.translation_revision IS DISTINCT FROM p_source_revision THEN
+    RAISE EXCEPTION 'Source changed or unpublished' USING ERRCODE = 'PT409';
+  END IF;
+  SELECT * INTO draft FROM public.post_translation_drafts
+    WHERE post_id = p_post_id AND locale = p_locale;
+  IF NOT FOUND OR draft.updated_at IS DISTINCT FROM p_expected_updated_at
+      OR draft.source_revision IS DISTINCT FROM source.translation_revision THEN
+    RAISE EXCEPTION 'Draft changed or outdated' USING ERRCODE = 'PT409';
+  END IF;
+  IF draft.title !~ '[^[:space:]]' OR draft.content !~ '[^[:space:]]' THEN
+    RAISE EXCEPTION 'Title and content are required' USING ERRCODE = 'PT422';
+  END IF;
+
+  INSERT INTO public.post_translations AS previous
+    (post_id, locale, source_revision, title, excerpt, content)
+  VALUES (draft.post_id, draft.locale, draft.source_revision, draft.title, draft.excerpt, draft.content)
+  ON CONFLICT (post_id, locale) DO UPDATE SET
+    source_revision = EXCLUDED.source_revision, title = EXCLUDED.title,
+    excerpt = EXCLUDED.excerpt, content = EXCLUDED.content, is_machine = false,
+    updated_at = GREATEST(clock_timestamp(), previous.updated_at + INTERVAL '1 microsecond')
+  RETURNING * INTO published_translation;
+  RETURN published_translation;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.publish_machine_translation(
+  p_post_id UUID, p_locale TEXT, p_source_revision INTEGER,
+  p_title TEXT, p_excerpt TEXT, p_content TEXT, p_expected_updated_at TIMESTAMPTZ
+)
+RETURNS public.post_translations
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  source RECORD;
+  published_translation public.post_translations;
+BEGIN
+  IF NOT public.is_current_user_admin() THEN
+    RAISE EXCEPTION 'Administrator access required' USING ERRCODE = '42501';
+  END IF;
+  SELECT published, translation_revision INTO source FROM public.posts WHERE id = p_post_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Post does not exist' USING ERRCODE = 'P0002';
+  END IF;
+  IF source.published IS NOT TRUE OR source.translation_revision IS DISTINCT FROM p_source_revision THEN
+    RAISE EXCEPTION 'Source changed or unpublished' USING ERRCODE = 'PT409';
+  END IF;
+
+  -- An update must never recreate a release withdrawn while translation was in progress.
+  IF p_expected_updated_at IS NULL THEN
+    INSERT INTO public.post_translations
+      (post_id, locale, source_revision, title, excerpt, content, is_machine)
+    VALUES (p_post_id, p_locale, p_source_revision, p_title, p_excerpt, p_content, true)
+    ON CONFLICT (post_id, locale) DO NOTHING
+    RETURNING * INTO published_translation;
+  ELSE
+    UPDATE public.post_translations
+    SET title = p_title, excerpt = p_excerpt, content = p_content, source_revision = p_source_revision,
+        updated_at = GREATEST(clock_timestamp(), updated_at + INTERVAL '1 microsecond')
+    WHERE post_id = p_post_id AND locale = p_locale AND updated_at = p_expected_updated_at
+      AND is_machine AND source_revision < p_source_revision
+    RETURNING * INTO published_translation;
+  END IF;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Published translation changed' USING ERRCODE = 'PT409';
+  END IF;
+  RETURN published_translation;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION
+  public.publish_machine_translation(UUID, TEXT, INTEGER, TEXT, TEXT, TEXT, TIMESTAMPTZ)
+FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION
+  public.publish_machine_translation(UUID, TEXT, INTEGER, TEXT, TEXT, TEXT, TIMESTAMPTZ)
+TO authenticated;
+
+-- The author can revise a draft while the existing public snapshot stays live.
+CREATE TABLE IF NOT EXISTS public.reader_sections (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  draft jsonb NOT NULL,
+  published jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  published_at timestamptz,
+  CONSTRAINT reader_section_kind CHECK (
+    jsonb_typeof(draft) = 'object' AND draft ? 'kind'
+    AND (draft->>'kind') IS NOT NULL
+    AND draft->>'kind' IN ('notes', 'gallery', 'friends')
+  ),
+  CONSTRAINT reader_section_publication CHECK (
+    (published IS NULL AND published_at IS NULL)
+    OR (published IS NOT NULL AND published_at IS NOT NULL
+      AND jsonb_typeof(published) = 'object' AND (published->>'kind') IS NOT NULL
+      AND published->>'kind' = draft->>'kind')
+  )
+);
+
+ALTER TABLE public.reader_sections ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.reader_sections FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.reader_sections TO authenticated;
+DROP POLICY IF EXISTS "Only admins manage reader sections" ON public.reader_sections;
+CREATE POLICY "Only admins manage reader sections"
+  ON public.reader_sections FOR ALL TO authenticated
+  USING ((SELECT public.is_current_user_admin()))
+  WITH CHECK ((SELECT public.is_current_user_admin()));
+
+-- Only these three fields may enter the anonymous build, never the draft.
+CREATE OR REPLACE FUNCTION public.list_published_sections()
+RETURNS TABLE (id uuid, content jsonb, published_at timestamptz)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT s.id, s.published, s.published_at
+  FROM public.reader_sections AS s WHERE s.published IS NOT NULL;
+$$;
+REVOKE ALL ON FUNCTION public.list_published_sections() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.list_published_sections() TO anon, authenticated;
+
+-- A guestbook thread belongs to the site, never to a placeholder post.
+ALTER TABLE public.comments ADD COLUMN IF NOT EXISTS is_guestbook boolean NOT NULL DEFAULT false;
+ALTER TABLE public.comments ALTER COLUMN post_id DROP NOT NULL;
+ALTER TABLE public.comments DROP CONSTRAINT IF EXISTS comment_target;
+ALTER TABLE public.comments ADD CONSTRAINT comment_target CHECK (is_guestbook = (post_id IS NULL));
+CREATE INDEX IF NOT EXISTS guestbook_recent ON public.comments (created_at DESC, id)
+  WHERE is_guestbook AND approved;
+
+CREATE OR REPLACE FUNCTION private.is_valid_comment_parent(
+  candidate_parent_id uuid,
+  candidate_post_id uuid
+)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.comments AS parent_comment
+    WHERE parent_comment.id = candidate_parent_id
+      AND parent_comment.post_id IS NOT DISTINCT FROM candidate_post_id
+      AND parent_comment.approved = true
+  );
+$$;
+REVOKE ALL ON FUNCTION private.is_valid_comment_parent(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.is_valid_comment_parent(uuid, uuid) TO authenticated;
+
+-- One site, with separate working and published copies of the introduction and links.
+CREATE TABLE IF NOT EXISTS public.reader_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  draft jsonb NOT NULL CHECK (jsonb_typeof(draft) = 'object'),
+  published jsonb CHECK (jsonb_typeof(published) = 'object'),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.reader_settings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.reader_settings FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.reader_settings TO authenticated;
+DROP POLICY IF EXISTS "Only admins manage reader settings" ON public.reader_settings;
+CREATE POLICY "Only admins manage reader settings"
+  ON public.reader_settings FOR ALL TO authenticated
+  USING ((SELECT public.is_current_user_admin()))
+  WITH CHECK ((SELECT public.is_current_user_admin()));
+
+CREATE OR REPLACE FUNCTION public.read_published_settings()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT settings.published FROM public.reader_settings AS settings WHERE settings.id;
+$$;
+REVOKE ALL ON FUNCTION public.read_published_settings() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.read_published_settings() TO anon, authenticated;
+
+-- Anonymous reader analytics
+-- Daily counters only. The server maps reader events to fixed keys before calling this function.
+CREATE TABLE IF NOT EXISTS public.reader_daily (
+  day DATE NOT NULL,
+  page TEXT NOT NULL,
+  counts JSONB NOT NULL,
+  PRIMARY KEY (day, page)
+);
+
+ALTER TABLE public.reader_daily ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.reader_daily FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.reader_daily TO authenticated;
+DROP POLICY IF EXISTS "reader_daily_admin" ON public.reader_daily;
+CREATE POLICY "reader_daily_admin" ON public.reader_daily FOR SELECT TO authenticated
+  USING ((SELECT public.is_current_user_admin()));
+
+CREATE OR REPLACE FUNCTION public.record_reader_activity(
+  p_page TEXT, p_keys TEXT[], p_read_day DATE
+)
+RETURNS TABLE (total INTEGER, day DATE)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  today CONSTANT DATE := (now() AT TIME ZONE 'Asia/Shanghai')::date;
+  target INTEGER;
+  cumulative INTEGER;
+BEGIN
+  IF p_page ~ '^/post/[0-9]+$' THEN
+    target := substr(p_page, 7)::integer;
+    IF 'reads' = ANY(p_keys) THEN
+      UPDATE public.posts AS p SET view_count = p.view_count + 1
+        WHERE p.public_id = target AND p.published
+        RETURNING p.view_count INTO cumulative;
+    ELSE
+      SELECT p.view_count INTO cumulative FROM public.posts AS p
+        WHERE p.public_id = target AND p.published;
+    END IF;
+    IF NOT FOUND THEN RETURN; END IF;
+  ELSIF p_page LIKE '/tag/_%' AND NOT EXISTS (
+    SELECT 1 FROM public.tags AS t JOIN public.post_tags AS pt ON pt.tag_id = t.id
+      JOIN public.posts AS p ON p.id = pt.post_id
+      WHERE t.slug = substr(p_page, 6) AND p.published
+  ) THEN
+    RETURN;
+  END IF;
+
+  IF p_read_day IS NOT NULL THEN
+    -- A tab may cross midnight. Apply a finish to its original day without storing a session ID.
+    IF p_read_day NOT IN (today, today - 1) THEN RETURN; END IF;
+    UPDATE public.reader_daily AS d
+      SET counts = d.counts || jsonb_build_object('finishes', coalesce((d.counts->>'finishes')::integer, 0) + 1)
+      WHERE d.day = p_read_day AND d.page = p_page
+        AND (d.counts->>'reads')::integer > coalesce((d.counts->>'finishes')::integer, 0);
+    IF NOT FOUND THEN RETURN; END IF;
+  ELSE
+    INSERT INTO public.reader_daily AS d(day, page, counts)
+      VALUES (today, p_page, (SELECT jsonb_object_agg(k, 1) FROM unnest(p_keys) AS k))
+      ON CONFLICT ON CONSTRAINT reader_daily_pkey DO UPDATE
+      SET counts = d.counts || (SELECT jsonb_object_agg(k, coalesce((d.counts->>k)::integer, 0) + 1)
+        FROM unnest(p_keys) AS k);
+  END IF;
+  RETURN QUERY SELECT cumulative, coalesce(p_read_day, today);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.record_reader_activity(TEXT, TEXT[], DATE) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_reader_activity(TEXT, TEXT[], DATE) TO service_role;

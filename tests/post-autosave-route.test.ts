@@ -18,7 +18,7 @@ vi.mock("@/lib/server-auth", async (importOriginal) => {
   }
 })
 
-import { GET, PUT } from "@/app/api/posts/autosave/route"
+import { DELETE, GET, PUT } from "@/app/api/posts/autosave/route"
 
 interface QueryResult {
   data: unknown
@@ -73,6 +73,21 @@ beforeEach(() => {
 })
 
 describe("post autosave route", () => {
+  it("deletes only the exact revision held by the publishing tab", async () => {
+    const query = createBuilder({ data: null, error: null })
+    routeMocks.createClient.mockResolvedValue({ from: vi.fn(() => query) })
+    const draft = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+    const url = "http://localhost/api/posts/autosave?draftId=" + draft
+    expect((await DELETE(new NextRequest(url))).status).toBe(400)
+    expect(query.delete).not.toHaveBeenCalled()
+    expect((await DELETE(new NextRequest(url + "&version=3"))).status).toBe(409)
+    expect(query.eq).toHaveBeenCalledWith("id", draft)
+    expect(query.eq).toHaveBeenCalledWith("author_id", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+    expect(query.eq).toHaveBeenCalledWith("version", 3)
+    query.maybeSingle.mockResolvedValue({ data: { id: draft }, error: null })
+    expect((await DELETE(new NextRequest(url + "&version=4"))).status).toBe(200)
+  })
+
   it("rejects malformed query ids before reading a draft", async () => {
     const query = createBuilder({ data: null, error: null })
     routeMocks.createClient.mockResolvedValue({ from: vi.fn(() => query) })
