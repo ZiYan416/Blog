@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { parseEnv } from 'node:util'
 import subsetFont from 'subset-font'
+import { readerOrigin } from '../../src/lib/reader-url.ts'
 
 // Only the anonymous key is needed. Never copy the Next.js server environment into Vite.
 const env = existsSync('../.env.local') ? parseEnv(await readFile('../.env.local', 'utf8')) : {}
@@ -11,17 +12,8 @@ for (const key of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 
   if (env[key]) process.env[key] ??= env[key]
 }
 
-function origin(value) {
-  const url = new URL(value)
-  if ((url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))
-    || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error('阅读站和经典版需使用 HTTPS 源地址或本地调试地址')
-  }
-  return url.origin
-}
-
-const site = origin(process.env.READER_SITE_ORIGIN || 'http://localhost:4321')
-const classic = origin(process.env.READER_CLASSIC_ORIGIN || 'http://localhost:3000')
+const site = readerOrigin(process.env.READER_SITE_ORIGIN || 'http://localhost:4321')
+const classic = readerOrigin(process.env.READER_CLASSIC_ORIGIN || 'http://localhost:3000')
 if (site === classic) throw new Error('经典版与静态阅读站需使用独立地址')
 if (site.startsWith('https:') && !classic.startsWith('https:')) throw new Error('正式阅读站需要 HTTPS 经典版地址')
 const views = process.env.READER_RECORD_VIEWS === 'true'
