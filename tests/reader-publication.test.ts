@@ -80,6 +80,43 @@ describe("classic to reader URLs", () => {
   )
 })
 
+describe("reader rebuild on code release", () => {
+  beforeEach(() => {
+    vi.resetModules()
+    vi.stubEnv("VERCEL_ENV", "production")
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "master")
+    vi.stubEnv("READER_DEPLOY_ON_BUILD", "true")
+    vi.stubEnv("READER_DEPLOY_HOOK_URL", "https://deploy.example/private-hook")
+  })
+
+  it.each([
+    ["VERCEL_ENV", "preview"],
+    ["VERCEL_ENV", ""],
+    ["VERCEL_GIT_COMMIT_REF", "develop"],
+    ["READER_DEPLOY_ON_BUILD", "false"],
+  ])("skips requests when %s is %s", async (key, value) => {
+    const send = vi.fn()
+    vi.stubGlobal("fetch", send)
+    vi.stubEnv(key, value)
+    await import("../scripts/rebuild-reader")
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it("requests a single rebuild on the production branch", async () => {
+    const send = vi.fn().mockResolvedValue(new Response(null, { status: 202 }))
+    vi.stubGlobal("fetch", send)
+    await import("../scripts/rebuild-reader")
+    expect(send).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledWith(new URL("https://deploy.example/private-hook"),
+      expect.objectContaining({ method: "POST", redirect: "error" }))
+  })
+
+  it("fails the release without exposing the hook URL or response body", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private-hook", { status: 503 })))
+    await expect(import("../scripts/rebuild-reader")).rejects.toThrow(/^阅读站重建请求失败：部署服务返回 HTTP 503$/)
+  })
+})
+
 describe("reader deployment hook", () => {
   const params = { params: Promise.resolve({ slug: "example" }) }
   const send = vi.fn()

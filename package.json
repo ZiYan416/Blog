@@ -21,6 +21,7 @@
     "reader:verify": "cd reader && node scripts/verify.mjs",
     "reader:smoke": "cd reader && node scripts/smoke.mjs",
     "build": "next build --webpack",
+    "postbuild": "tsx scripts/rebuild-reader.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
