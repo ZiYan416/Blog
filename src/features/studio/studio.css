@@ -88,6 +88,7 @@
   display: flex;
   align-items: center;
 }
+.studio-brand .studio-mark { width: 30px; height: 30px; color: inherit; }
 .studio-brand {
   gap: 9px;
   padding: 0 12px;

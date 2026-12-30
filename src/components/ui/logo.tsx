@@ -6,34 +6,15 @@ interface LogoProps {
 }
 
 export function Logo({ className, size = "md" }: LogoProps) {
-  const sizeClasses = {
-    xs: "w-5 h-5 text-xs",
-    sm: "w-6 h-6 text-sm",
-    md: "w-8 h-8 text-lg",
-    lg: "w-12 h-12 text-2xl",
-  };
-
-  const radiusClasses = {
-    xs: "rounded",
-    sm: "rounded-md",
-    md: "rounded-xl",
-    lg: "rounded-2xl",
-  };
-
-  const dotSizes = {
-    xs: "w-1 h-1 bottom-0.5 right-0.5",
-    sm: "w-1.5 h-1.5 bottom-0.5 right-0.5",
-    md: "w-2.5 h-2.5 bottom-1 right-1",
-    lg: "w-3.5 h-3.5 bottom-1.5 right-1.5",
-  };
-
+  const sizes = { xs: "size-5", sm: "size-6", md: "size-8", lg: "size-12" };
   return (
-    <div
-      className={cn("relative flex items-center justify-center bg-black dark:bg-white text-white dark:text-black font-bold tracking-tighter select-none shadow-sm", sizeClasses[size], radiusClasses[size], className)}
-      style={{ fontFamily: '"Times New Roman", Times, serif' }}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      fill="currentColor"
+      className={cn("shrink-0 text-black dark:text-white", sizes[size], className)}
     >
-      <span className="relative z-10 italic leading-none">B</span>
-      <div className={cn("absolute bg-white dark:bg-black rounded-full", dotSizes[size])} />
-    </div>
+      <path fillRule="evenodd" d="M2 50 50 2 73 25Q52 38 51 61Q72 50 91 57L50 98ZM80 32 98 50Q82 44 62 48Q68 37 80 32ZM18 49 47 20 52 25 23 54ZM29 60 42 47 47 52 34 65Z" />
+    </svg>
   );
 }

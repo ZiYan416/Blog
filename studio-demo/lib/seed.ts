@@ -75,7 +75,11 @@ export async function prepareDemo() {
   cpSync(resolve("../reader/link-icons"), resolve(publicDir, "link-icons"), { recursive: true })
   mkdirSync("public/fonts", { recursive: true })
   cpSync(resolve("../reader/link-icons"), resolve("public/link-icons"), { recursive: true })
-  copyFileSync(resolve("../reader/public/suzi-jay.svg"), resolve("public/icon.svg"))
+  for (const name of ["blog-mark.svg", "blog-touch.png", "blog-512.png", "blog.webmanifest"]) {
+    const source = resolve("../reader/public", name)
+    copyFileSync(source, resolve(publicDir, name))
+    copyFileSync(source, resolve("public", name === "blog-mark.svg" ? "icon.svg" : name))
+  }
   for (const name of ["studio-wenkai.woff2", "studio-latin.woff2", "WenKai-OFL.txt"]) copyFileSync(resolve("../public/fonts", name), resolve("public/fonts", name))
   publish(data)
   console.log("工作台已加载 " + data.posts.length + " 篇文章，数据保存在 " + folder)

@@ -7,6 +7,7 @@ import {
   ArrowUpRight, BookOpen, ChartNoAxesCombined, Compass, Images, Inbox,
   Link2, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings2, StickyNote, Sun, X,
 } from "lucide-react"
+import { Logo } from "@/components/ui/logo"
 import { THEME_STORAGE_KEY } from "@/features/settings/theme-init"
 import "./studio.css"
 
@@ -53,9 +54,7 @@ export function StudioShell({ children, reader, reviews = false, signOut }: {
   }
   const brand = (
     <Link className="studio-brand" aria-label="Blog" href="/dashboard" onClick={() => drawer.current?.close()}>
-      <svg width="30" height="30" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
-        <path d="M47 5 3 49 47 93Q8 50 47 5ZM56 5 96 45Q67 46 44 67Q32 36 56 5ZM56 95 96 55Q65 58 49 77Z" />
-      </svg>
+      <Logo className="studio-mark" />
       <span>Blog</span>
     </Link>
   )

@@ -6,7 +6,11 @@ import { StudioShell } from "@/features/studio/studio-shell"
 import { THEME_INIT_SCRIPT } from "@/features/settings/theme-init"
 import { reader } from "../lib/origins"
 
-export const metadata: Metadata = { title: "Blog 管理台", robots: { index: false } }
+export const metadata: Metadata = {
+  title: "Blog 管理台", robots: { index: false },
+  icons: { icon: "/icon.svg", apple: "/blog-touch.png" },
+  manifest: "/blog.webmanifest",
+}
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning>

@@ -36,7 +36,7 @@ a:hover,button:hover{color:var(--accent)}
 .mast-inner,.foot,.brand,.mast nav,.mast nav a,.foot a{display:flex;align-items:center}
 .mast-inner{height:var(--bar)}
 .brand{gap:11px;font:400 29px/1 var(--hand);letter-spacing:.025em}
-.mark{background:currentColor;mask:url('/suzi-jay.svg') center/contain no-repeat;width:30px;height:30px}
+.mark{background:currentColor;mask:url('/blog-mark.svg') center/contain no-repeat;width:30px;height:30px}
 .mast nav{gap:16px;margin-left:auto;font-size:15px;color:var(--text);white-space:nowrap}
 .nav-links{display:flex;align-items:center;gap:clamp(16px,2.25vw,32px);margin-right:16px}
 .mast nav a,.mast nav button,.foot a,.brand,.mast summary{min-height:44px}

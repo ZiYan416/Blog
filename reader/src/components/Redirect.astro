@@ -9,6 +9,8 @@ const { to, locale } = Astro.props
   <head>
     <meta charset="utf-8" />
     <title>{text[locale].posts} · Suzi Jay</title>
+    <link rel="icon" href="/blog-mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/blog-touch.png" />
     <link rel="canonical" href={config.site + to.split('#')[0]} />
     <meta http-equiv="refresh" content={'0;url=' + to} />
     <script is:inline define:vars={{ to }}>location.replace(to.split('#')[0] + location.search + (location.hash || (to.includes('#') ? '#' + to.split('#')[1] : '')))</script>

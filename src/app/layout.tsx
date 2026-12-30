@@ -25,6 +25,7 @@ const pixelifySans = Pixelify_Sans({
 
 export const metadata: Metadata = {
   metadataBase: siteConfig.url,
+  manifest: "/blog.webmanifest",
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`

@@ -44,7 +44,9 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
       <meta name="twitter:image" content={config.site + cover.src} />
     </>}
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="/suzi-jay.svg" type="image/svg+xml" />
+    <link rel="icon" href="/blog-mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/blog-touch.png" />
+    <link rel="manifest" href="/blog.webmanifest" />
     <link rel="preload" as="font" type="font/woff2" href={config.fonts[0]} crossorigin="anonymous" />
     <style is:inline set:html={fonts}></style>
     <script is:inline>
