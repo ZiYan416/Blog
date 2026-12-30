@@ -41,7 +41,8 @@ function mockDatabase({ published = false, admin = true, postCount = 0 } = {}) {
   const tables = {
     posts: post,
     profiles: { ...post, single: async () => ({ data: { is_admin: admin } }) },
-    tags: { ...post, single: async () => ({ data: { post_count: postCount } }) },
+    tags: { ...post, single: async () => ({ data: { id: "tag" } }) },
+    post_tags: { ...post, limit: async () => ({ data: postCount ? [{ post: { published: true } }] : [] }) },
   }
   const rpc = vi.fn((_name: string, args: { p_published: boolean }) => ({
     single: async () => ({ data: { published: args.p_published } }),

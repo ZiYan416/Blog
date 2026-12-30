@@ -21,7 +21,7 @@ const sitemap = parser.parseFromString(docs, 'application/xml')
 assert(!sitemap.querySelector('parsererror'), '站点地图 XML 无效')
 const locations = [...sitemap.querySelectorAll('url > loc')].map(node => node.textContent)
 const expected = []
-const tags = new Set(posts.flatMap(post => post.tags.map(tag => tag.slug)))
+const tags = new Set(posts.filter(post => !post.archived).flatMap(post => post.tags.map(tag => tag.slug)))
 const images = new Set()
 const icons = new Set()
 let imageCount = 0
@@ -47,6 +47,8 @@ async function page(path, lang, canonical = path) {
   const html = await readFile(file, 'utf8')
   const doc = parser.parseFromString(html, 'text/html')
   verifyAnalytics(doc, path)
+  assert.equal(doc.querySelector('link[rel="icon"]')?.getAttribute('href'), '/blog-mark.svg', file + ' 缺少博客图标')
+  assert.equal(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'), '/blog-touch.png', file + ' 缺少主屏幕图标')
   assert.equal(doc.documentElement.lang, lang, file + ' 页面语言不正确')
   if (canonical) {
     const link = doc.querySelector('link[rel="canonical"]')
@@ -76,6 +78,7 @@ async function verifyArticle(post, lang, prefix, fallback) {
   assert.equal(/\bnoindex\b/i.test(robots), fallback, path + ' 索引策略不正确')
   const contentLang = fallback ? 'zh-CN' : lang
   const title = doc.querySelector('.story h1')
+  assert(doc.querySelector('.back[href="'+prefix+(post.archived ? '/archive/' : '/post/')+'"]'), path + ' 返回目录不正确')
   assert.equal(title?.textContent, post.title, path + ' 文章标题不正确')
   assert.equal(title.lang, contentLang, path + ' 标题语言不正确')
   assert.equal(doc.querySelector('.meta time')?.dateTime, post.created_at, path + ' 发布日期不正确')
@@ -146,7 +149,9 @@ for (const { lang, prefix, published, index } of locales) {
   const byId = new Map(published.map(post => [post.public_id, post]))
   assert.equal(byId.size, published.length, lang + ' 存在重复文章')
   for (const id of byId.keys()) assert(ids.has(id), lang + ' 译文缺少已发布原文 ' + id)
-  const items = posts.map(post => byId.get(post.public_id) ?? post)
+  const all = posts.map(post => ({ ...(byId.get(post.public_id) ?? post), archived: post.archived }))
+  const items = all.filter(post => !post.archived)
+  const historical = all.filter(post => post.archived)
   const home = await page(prefix + '/', lang)
   const intro = settings[lang === 'zh-CN' ? 'zh' : lang]
   for (const [key, selector] of [['greeting', 'h1'], ['byline', '.byline'], ['bio', '.bio']]) {
@@ -167,8 +172,13 @@ for (const { lang, prefix, published, index } of locales) {
 
   const archive = await page(prefix + '/post/', lang)
   verifyEntries(archive, items, prefix + '/post/', prefix)
+  assert(archive.querySelector('a[href="'+prefix+'/archive/"]'), '缺少历史归档入口')
+  const history = await page(prefix + '/archive/', lang)
+  verifyEntries(history, historical, prefix + '/archive/', prefix)
+  expected.push(site + prefix + '/archive/')
   const tagIndex = await page(prefix + '/tag/', lang)
   const tagLinks = new Set([...tagIndex.querySelectorAll('.tagbar a')].map(link => link.getAttribute('href')))
+  assert.equal(tagLinks.size, tags.size, lang + ' 标签收录范围不正确')
   expected.push(site + prefix + '/', site + prefix + '/post/', site + prefix + '/tag/')
   for (const slug of tags) {
     const path = prefix + '/tag/' + slug
@@ -237,10 +247,11 @@ for (const { lang, prefix, published, index } of locales) {
   assert.equal(searchPage.querySelector('[data-search]')?.dataset.search, index, lang + ' 搜索页索引地址不正确')
   verifyEntries(searchPage, items, prefix + '/search/', prefix)
   const entries = JSON.parse(await readFile(output + index, 'utf8'))
-  assert.equal(entries.length, posts.length, lang + ' 搜索索引数量不正确')
+  assert.equal(entries.length, items.length, lang + ' 搜索索引数量不正确')
   const content = new Map(entries)
-  for (const post of items) {
-    assert(content.get(post.public_id) === post.text, lang + ' 未收录最新正文 ' + post.public_id)
+  for (const post of all) {
+    if (post.archived) assert(!content.has(post.public_id), lang + ' 归档文章仍在搜索索引中 ' + post.public_id)
+    else assert(content.get(post.public_id) === post.text, lang + ' 未收录最新正文 ' + post.public_id)
     const fallback = !byId.has(post.public_id)
     if (!fallback) expected.push(site + prefix + '/post/' + post.public_id)
     await verifyArticle(post, lang, prefix, fallback)

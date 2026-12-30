@@ -14,6 +14,7 @@ export interface ReaderPost {
   created_at: string
   updated_at: string
   featured: boolean
+  archived?: boolean
   machineTranslated?: boolean
   tags: { name: string; slug: string }[]
   html: string
@@ -31,6 +32,7 @@ const publishedRow = z.object({
   cover_image: z.string().trim().nullable(),
   published: z.literal(true),
   featured: z.boolean(),
+  archived: z.boolean().optional(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
   post_tags: z.array(z.object({ tag: z.object({ name: z.string().min(1), slug }) })),
@@ -62,15 +64,20 @@ async function loadPublished() {
     ? columns + ', translation_revision, post_translations(locale, source_revision, is_machine, title, excerpt, content)'
     : columns
   const schema = enabled ? translatedRow.array() : publishedRow.array()
+  let withArchives = true
   const limit = 200
   while (true) {
     const { data, error, count } = await client
       .from('posts')
-      .select(select, { count: 'exact' })
+      .select(withArchives ? select + ', archived' : select, { count: 'exact' })
       .eq('published', true)
       .order('created_at', { ascending: false })
       .order('public_id', { ascending: false })
       .range(rows.length, rows.length + limit - 1)
+    if (!rows.length && withArchives && error?.code === '42703' && /\barchived\b/i.test(error.message)) {
+      withArchives = false
+      continue
+    }
     if (error) throw new Error('读取公开文章失败：' + error.message)
     if (!count || !data.length) throw new Error('公开文章为空或分页不完整，已中止构建')
     rows.push(...schema.parse(data))
@@ -111,6 +118,7 @@ export async function getPosts(collectSource = false) {
       created_at: row.created_at,
       updated_at: row.updated_at,
       featured: row.featured,
+      archived: row.archived ?? false,
       tags: row.post_tags.map(({ tag }) => tag),
       ...body,
     }
@@ -154,7 +162,7 @@ export async function getPosts(collectSource = false) {
 
 export function serializeSearch(posts: ReaderPost[], translations: ReaderPost[] = []) {
   const translated = new Map(translations.map(post => [post.public_id, post.text]))
-  return JSON.stringify(posts.map(({ public_id, text }) => [
+  return JSON.stringify(posts.filter(post => !post.archived).map(({ public_id, text }) => [
     public_id, translated.get(public_id) ?? text,
   ]))
 }

@@ -5,7 +5,7 @@ import { listManagedSections } from "@/server/repositories/sections"
 
 export default async function DashboardPage() {
   const { db } = await studioSession()
-  const [posts, sections, pending] = await Promise.all([
+  const [{ posts }, sections, pending] = await Promise.all([
     loadStudioPosts(),
     process.env.READER_SECTIONS_ENABLED === "true" ? listManagedSections(db) : [],
     db.from("comments").select("id, content, post_id", { count: "exact" })

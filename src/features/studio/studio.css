@@ -325,3 +325,21 @@
     .studio-line .studio-counts { grid-column: 2; margin-left: 0; }
   }
 }
+
+.studio-entry { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
+.studio-entry .studio-line { flex: 1; min-width: 0; border: 0; }
+.studio-archive, .studio-select { min-width: 38px; min-height: 42px; display: grid; place-items: center; cursor: pointer; color: var(--muted-ink); }
+.studio-select input { width: 17px; height: 17px; accent-color: var(--rust); }
+.studio-archive:hover, .studio-batch:hover, .studio-selection button:hover, .studio-history a { color: var(--rust); }
+.studio-batch { padding: 9px 12px; }
+.studio-selection, .studio-history {
+  display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 13px 0;
+  font-size: 14px; color: var(--muted-ink); border-bottom: 1px solid var(--rule);
+}
+.studio-selection button { min-height: 36px; }
+.studio-selection button:nth-child(2) { color: var(--rust); }
+.studio-selection button:disabled, .studio-entry button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 640px) {
+  .studio-entry .studio-archive { align-self: flex-end; margin-bottom: 4px; min-width: 34px; }
+  .studio-entry .studio-select { min-width: 30px; justify-content: start; }
+}

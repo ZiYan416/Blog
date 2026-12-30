@@ -106,6 +106,15 @@ export async function createTag(tagName: string) {
   revalidatePath('/admin/posts/[id]/edit')
   return { success: true }
 }
+
+// Archived articles still render their tags even when the public tag index counts zero.
+async function hasPublishedPosts(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data, error } = await supabase.from('post_tags').select('post:posts!inner(published)')
+    .eq('tag_id', id).eq('post.published', true).limit(1)
+  if (error) throw error
+  return data.length > 0
+}
+
 export async function deleteTag(id: string) {
   // Check Admin Permission
   const isAdmin = await checkAdmin()
@@ -115,11 +124,12 @@ export async function deleteTag(id: string) {
 
   const supabase = await createClient()
 
-  const { data: tag, error } = await supabase
+  const rebuild = await hasPublishedPosts(supabase, id)
+  const { error } = await supabase
     .from('tags')
     .delete()
     .eq('id', id)
-    .select('post_count')
+    .select('id')
     .single()
 
   if (error) {
@@ -128,7 +138,7 @@ export async function deleteTag(id: string) {
   }
 
   revalidatePath('/tag')
-  const readerBuild = await invalidatePublishedPosts(tag.post_count > 0)
+  const readerBuild = await invalidatePublishedPosts(rebuild)
   return { success: true, readerBuild }
 }
 
@@ -143,11 +153,12 @@ export async function updateTag(id: string, name: string) {
 
   const slug = generatePostSlug(name)
 
-  const { data: tag, error } = await supabase
+  const rebuild = await hasPublishedPosts(supabase, id)
+  const { error } = await supabase
     .from('tags')
     .update({ name, slug })
     .eq('id', id)
-    .select('post_count')
+    .select('id')
     .single()
 
   if (error) {
@@ -156,6 +167,6 @@ export async function updateTag(id: string, name: string) {
   }
 
   revalidatePath('/tag')
-  const readerBuild = await invalidatePublishedPosts(tag.post_count > 0)
+  const readerBuild = await invalidatePublishedPosts(rebuild)
   return { success: true, readerBuild }
 }

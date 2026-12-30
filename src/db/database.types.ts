@@ -71,6 +71,7 @@ export interface Database {
           published: boolean
           published_at: string | null
           featured: boolean
+          archived: boolean
           created_at: string
           updated_at: string
           author_id: string | null
@@ -88,6 +89,7 @@ export interface Database {
           published?: boolean
           published_at?: string | null
           featured?: boolean
+          archived?: boolean
           created_at?: string
           updated_at?: string
           author_id?: string | null
@@ -104,6 +106,7 @@ export interface Database {
           published?: boolean
           published_at?: string | null
           featured?: boolean
+          archived?: boolean
           created_at?: string
           updated_at?: string
           author_id?: string | null
@@ -445,6 +448,10 @@ export interface Database {
           tag_names: string[]
           tag_slugs: string[]
         }
+        Returns: undefined
+      }
+      set_post_archive: {
+        Args: { p_ids: string[]; p_archived: boolean }
         Returns: undefined
       }
       update_reviewed_post: {

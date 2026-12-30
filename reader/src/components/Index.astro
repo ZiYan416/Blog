@@ -6,12 +6,12 @@ import Directory from './Directory.astro'
 
 import { localPath, tagName, text, countLabel, type Locale } from '../lib/i18n'
 
-interface Props { locale:Locale; tag?: {slug:string;name:string} }
-const { tag, locale } = Astro.props
+interface Props { locale:Locale; history?:boolean; tag?: {slug:string;name:string} }
+const { tag, locale, history = false } = Astro.props
 const t = text[locale]
-const posts = postsFor(locale)
-const title = tag ? tagName(locale,tag.name) : t.posts
-const path = tag ? '/tag/' + tag.slug : '/post/'
+const posts = postsFor(locale, history ? 'history' : 'active')
+const title = history ? t.history : tag ? tagName(locale,tag.name) : t.posts
+const path = history ? '/archive/' : tag ? '/tag/' + tag.slug : '/post/'
 const visible = tag ? posts.filter(post => post.tags.some(t => t.slug === tag.slug)) : posts
 const groups = years.map(year => ({
   year,
@@ -21,14 +21,18 @@ const groups = years.map(year => ({
 <Shell locale={locale} title={title+' · Suzi Jay'} path={path} classicPath={tag ? path : '/post'}>
   <Directory title={title} count={countLabel(locale,visible.length)} icon={tag ? 'tags' : 'posts'}>
     <div class="directory-links">
+      {!tag && !history && <a href={localPath(locale,'/archive/')}>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/></svg>
+        {t.history}
+      </a>}
       <a class="tag-link" href={localPath(locale,'/tag/')}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10Z"/><circle cx="8" cy="8" r="1.3"/></svg>
         {tag ? t.allTags : t.tags}
       </a>
-      <a href={localPath(locale,tag ? '/post/' : '/search/')}>
-        {tag ? <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h13"/></svg>
+      <a href={localPath(locale,tag || history ? '/post/' : '/search/')}>
+        {tag || history ? <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h13"/></svg>
           : <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>}
-        {tag ? t.all : t.search}
+        {tag || history ? t.all : t.search}
       </a>
     </div>
     {groups.length > 1 && (
@@ -37,6 +41,7 @@ const groups = years.map(year => ({
       </nav>
     )}
   </Directory>
+  {history && !visible.length && <p class="empty">{t.noHistory}</p>}
   {groups.map(group => (
     <section class="archive" id={'year-'+group.year}>
       <h2>{group.year}{groups.length > 1 && <small>{countLabel(locale,group.posts.length)}</small>}</h2>

@@ -3,6 +3,7 @@ export type StudioPost = {
   title: string
   public_id: number | null
   published: boolean
+  archived?: boolean
   updated_at: string
   revision?: boolean
   views?: number

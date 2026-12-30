@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 export const pages = {
-  "/": "首页", "/post/": "文章归档", "/tag/": "标签", "/search/": "搜索",
+  "/": "首页", "/post/": "全部文章", "/archive/": "历史归档", "/tag/": "标签", "/search/": "搜索",
   "/notes/": "碎片", "/gallery/": "相册", "/friends/": "友人", "/guestbook/": "留言簿", "/404/": "404",
 } as const
 

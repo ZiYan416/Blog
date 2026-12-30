@@ -18,7 +18,7 @@ const t = text[locale]
     <a href={localPath(locale,'/')} class="brand" aria-label={t.home}><span class="mark"></span>Blog</a>
     <nav aria-label={t.navigation}>
       <div class="nav-links" id="nav-links">
-        <a href={localPath(locale,'/post/')} aria-current={path === '/post/' ? 'page' : /^\/(post|tag)\//.test(path) ? 'location' : undefined}>{t.posts}</a>
+        <a href={localPath(locale,'/post/')} aria-current={path === '/post/' ? 'page' : /^\/(post|tag|archive)\//.test(path) ? 'location' : undefined}>{t.posts}</a>
         {sections.map(key => <a href={localPath(locale,'/'+key+'/')} aria-current={path === '/'+key+'/' ? 'page' : undefined}>{t[key]}</a>)}
         <details class="projects">
           <summary>{t.more}</summary>

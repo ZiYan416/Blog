@@ -4,11 +4,28 @@ import { randomUUID } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { sectionChange, type SectionChange, type SectionRow } from "@/features/sections/model"
 import { settingsChange, type SettingsChange } from "@/features/studio/settings"
+import { archiveChange, archiveConflict, type ArchiveChange } from "@/features/studio/archive"
 import { commit, readStore } from "../lib/store"
 
 export async function localTags() {
   const store = readStore()
   return [...new Set(store.posts.flatMap(post => post.snapshot.tags))].sort()
+}
+
+export async function setPostArchive(input: ArchiveChange) {
+  const parsed = archiveChange.safeParse(input)
+  if (!parsed.success) return { error: "请选择要归档或恢复的文章。" }
+  const { ids, archived } = parsed.data
+  const db = readStore()
+  for (const id of ids) {
+    const article = db.posts.find(post => post.id === id)?.published
+    if (!article || !!article.archived === archived) return { error: archiveConflict }
+    article.archived = archived
+  }
+  commit(db, true)
+  revalidatePath("/dashboard/posts")
+  revalidatePath("/dashboard")
+  return { build: undefined }
 }
 
 export async function editSettings(change: SettingsChange) {

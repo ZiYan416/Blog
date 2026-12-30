@@ -1,6 +1,7 @@
 import "server-only"
 
 import { unstable_cache } from "next/cache"
+import { activePostFilter } from "@/server/post-archives"
 import {
   mapPostTags,
   mapPostTagsWithLinks,
@@ -38,6 +39,7 @@ async function queryFeaturedPosts() {
   const { data, error } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT)
+    .match(await activePostFilter())
     .eq("published", true)
     .eq("featured", true)
     .order("created_at", { ascending: false })
@@ -52,6 +54,7 @@ export async function getVisiblePostCards(limit: number) {
   const { data, error, count } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT, { count: "exact" })
+    .match(await activePostFilter())
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false })
     .range(0, Math.max(0, limit - 1))
@@ -100,6 +103,7 @@ async function queryPostsByTag(tagId: string, limit: number) {
       `${POST_CARD_SELECT}, matching_tags:post_tags!inner(tag_id)`,
       { count: "exact" }
     )
+    .match(await activePostFilter())
     .eq("matching_tags.tag_id", tagId)
     .eq("published", true)
     .order("featured", { ascending: false })
@@ -122,6 +126,7 @@ async function querySearchResults(search: string, limit: number) {
   const { data, error } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT)
+    .match(await activePostFilter())
     .or(buildPostSearchFilter(search))
     .eq("published", true)
     .order("created_at", { ascending: false })

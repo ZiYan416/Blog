@@ -24,6 +24,7 @@ export async function writeLocalPost(
     created_at: old?.created_at ?? now, updated_at: now, published: null,
     snapshot: { title: input.title, content: input.content, coverImage: input.cover_image ?? "", tags: input.tags, slug },
   }
+  if (!input.published && (old?.published?.archived || old?.archivedOnWithdrawal)) post.archivedOnWithdrawal = true
   if (input.published) {
     const paths = new Map<string, number>()
     for (const item of [post, ...db.posts.filter(p => p.published && p !== old)]) {
@@ -42,6 +43,7 @@ export async function writeLocalPost(
       const cover = input.cover_image ? picture(db, input.cover_image) : null
       post.published = {
         public_id: post.public_id, title: input.title, slug, tags, cover,
+        archived: old?.published?.archived ?? old?.archivedOnWithdrawal ?? false,
         featured: old?.published?.featured ?? false, created_at: post.created_at, updated_at: now,
         excerpt: input.excerpt ?? body.text.slice(0, 150), ...body,
       }

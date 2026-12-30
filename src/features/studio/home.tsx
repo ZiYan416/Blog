@@ -10,7 +10,7 @@ export function PostLine({ post, reader, showStats }: { post: StudioPost; reader
     <div className="studio-line">
       <Link href={post.id ? "/admin/posts/" + post.id + "/edit" : "/admin/posts/new"} prefetch={false}>
         <span className="studio-kind" data-public={post.published && !post.revision}>
-          {post.published ? post.revision ? "修订中" : "已发布" : "草稿"}
+          {post.published ? post.revision ? "修订中" : post.archived ? "已归档" : "已发布" : "草稿"}
         </span>
         <strong>{post.title}</strong>
         <time dateTime={post.updated_at}>{date.format(new Date(post.updated_at)).replaceAll("-", ".")}</time>

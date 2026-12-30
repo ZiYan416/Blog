@@ -21,6 +21,7 @@ export type DemoPost = {
   created_at: string
   snapshot: PostAutosaveSnapshot
   published: ReaderPost | null
+  archivedOnWithdrawal?: boolean
 }
 export type DemoComment = {
   id: string
@@ -108,7 +109,7 @@ export function publish(store: DemoStore) {
   const translations = store.translations
   const searchIndex = (versions: ReaderPost[]) => {
     const index = new Map(versions.map(post => [post.public_id, post.text]))
-    const raw = JSON.stringify(posts.map(post => [post.public_id, index.get(post.public_id) ?? post.text]))
+    const raw = JSON.stringify(posts.filter(post => !post.archived).map(post => [post.public_id, index.get(post.public_id) ?? post.text]))
     const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16)
     const name = "search-" + hash + ".json"
     if (!existsSync(resolve(publicDir, name))) writeAtomic(resolve(publicDir, name), raw)

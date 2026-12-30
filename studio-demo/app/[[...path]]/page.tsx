@@ -14,7 +14,7 @@ import { localAnalytics } from "../../lib/analytics"
 import { managedUsers, visitorId } from "../../lib/accounts"
 import { readStore } from "../../lib/store"
 import { reader } from "../../lib/origins"
-import { editSection, editSettings, localTags } from "../actions"
+import { editSection, editSettings, localTags, setPostArchive } from "../actions"
 
 export const dynamic = "force-dynamic"
 
@@ -75,7 +75,7 @@ export default async function DemoPage({ params, searchParams }: {
   const counts = new Map((page === "dashboard/posts" ? localAnalytics(db).articles : []).map(row => [row.public_id, row]))
   const posts = mergeWorkingCopies(
     db.posts.map(({ id, public_id, updated_at, snapshot, published }) =>
-      ({ id, public_id, title: snapshot.title, published: !!published, updated_at,
+      ({ id, public_id, title: snapshot.title, published: !!published, archived: published?.archived, updated_at,
         views: counts.get(public_id)?.views, comments: counts.get(public_id)?.comments })),
     db.autosaves.map(item => ({ post_id: item.postId, title: item.snapshot.title, updated_at: item.updatedAt })),
   )
@@ -84,7 +84,7 @@ export default async function DemoPage({ params, searchParams }: {
     return <StudioHome reviewCount={reviewIds().filter(id => !db.reviewOutcomes?.[id]).length} posts={posts} pending={pending} count={pending.length}
       sections={db.sections.filter(row => !db.samples.includes(row.id))} />
   }
-  if (page === "dashboard/posts") return <PostLibrary key={query.view} posts={posts} reader={reader} draftsOnly={query.view === "drafts"} />
+  if (page === "dashboard/posts") return <PostLibrary key={query.view} posts={posts} reader={reader} view={query.view} archiveAction={setPostArchive} />
   if (page === "profile" || page === "dashboard/profile" || page === "dashboard/users") redirect("/dashboard")
   notFound()
 }
