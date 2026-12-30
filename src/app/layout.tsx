@@ -1,27 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Pixelify_Sans } from "next/font/google";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource-variable/pixelify-sans";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { AppProviders } from "@/app/providers";
-import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/site-config";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { THEME_INIT_SCRIPT } from "@/features/settings/theme-init";
-
-const instrumentSerif = Instrument_Serif({
-  weight: ["400"],
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
-
-const pixelifySans = Pixelify_Sans({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-pixelify-sans",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: siteConfig.url,
@@ -63,11 +49,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
       </head>
-      <body className={cn(
-        "min-h-screen bg-[#fafafa] dark:bg-[#050505] text-neutral-900 dark:text-neutral-100 selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black antialiased flex flex-col font-sans",
-        instrumentSerif.variable,
-        pixelifySans.variable
-      )}>
+      <body className="min-h-screen bg-[#fafafa] dark:bg-[#050505] text-neutral-900 dark:text-neutral-100 selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black antialiased flex flex-col font-sans">
         <AppProviders>
           <SiteChrome>{children}</SiteChrome>
           <Toaster />

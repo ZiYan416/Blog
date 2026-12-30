@@ -184,6 +184,9 @@ html, body {
 
 @layer base {
   :root {
+    --font-geist: "Geist Variable";
+    --font-instrument-serif: "Instrument Serif";
+    --font-pixelify-sans: "Pixelify Sans Variable";
     --font-sans: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
     --font-serif: "Noto Serif SC", "Songti SC", SimSun, Georgia, serif;
     --background: 0 0% 100%;
