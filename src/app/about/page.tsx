@@ -1,13 +1,6 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import "@fontsource-variable/geist";
 import { AboutHero } from "@/features/about/components/about-hero";
-
-const geist = Geist({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-geist",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "关于 SuziJay",
@@ -16,9 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
-  return (
-    <div className={geist.variable}>
-      <AboutHero />
-    </div>
-  );
+  return <AboutHero />;
 }
