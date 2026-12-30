@@ -1,0 +1,32 @@
+---
+import type { Picture } from '../lib/sections'
+import { localPath, text, type Locale } from '../lib/i18n'
+
+interface Props { locale:Locale; images:Picture[]; compact?:boolean; first?:boolean }
+const { locale, images, compact, first } = Astro.props
+const t = text[locale]
+// Avoid a single orphan photo at the end of a row.
+const rows: Picture[][] = []
+for (let i = 0; i < images.length;) {
+  const remaining = images.length - i
+  const length = remaining === 1 || remaining % 3 === 0 ? 3 : 2
+  rows.push(images.slice(i, i + length))
+  i += length
+}
+---
+<div class:list={['pictures', {compact, odd:images.length % 2 === 1, single:images.length === 1}]} data-pictures>
+  {rows.map((row,n) => <div class="photo-row">
+    {row.map((image,i) => (
+      <figure style={{ flexGrow:image.width/image.height }}>
+        <a data-image href={image.src} aria-label={t.zoom+' · '+(image.caption || t.photo+' '+(images.indexOf(image)+1))}>
+          <img src={image.thumbnail} width={image.width} height={image.height}
+            alt={image.caption || t.photo+' '+(images.indexOf(image)+1)}
+            loading={first && n === 0 && i === 0 ? 'eager' : 'lazy'} decoding="async" />
+        </a>
+        {image.caption && !compact && <figcaption>
+          {image.post ? <a href={localPath(locale,'/post/'+image.post)} lang="zh-CN">{image.caption}&nbsp;<span aria-hidden="true">↗</span></a> : image.caption}
+        </figcaption>}
+      </figure>
+    ))}
+  </div>)}
+</div>

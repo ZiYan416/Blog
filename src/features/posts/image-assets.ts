@@ -1,4 +1,4 @@
-import { IMGBED_ORIGIN } from "@/lib/image-hosts"
+import { IMGBED_ORIGIN, resolveImgBedUrl } from "@/lib/image-hosts"
 
 export { IMGBED_ORIGIN }
 export const BLOG_IMAGE_BUCKET = "blog-images"
@@ -37,7 +37,7 @@ export function parseManagedImageUrl(
 ): ManagedImageAsset | null {
   let url: URL
   try {
-    url = new URL(value)
+    url = new URL(resolveImgBedUrl(value))
   } catch {
     return null
   }

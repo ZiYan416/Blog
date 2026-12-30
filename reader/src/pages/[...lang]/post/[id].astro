@@ -1,0 +1,17 @@
+---
+import { posts, postPath } from '../../../lib/site'
+import { routes, localPath, type Locale } from '../../../lib/i18n'
+import Article from '../../../components/Article.astro'
+import Redirect from '../../../components/Redirect.astro'
+export function getStaticPaths() {
+  return routes().flatMap(({ params, props }) => posts.flatMap((post,index) => {
+    const id = String(post.public_id)
+    return [id, ...(post.slug === id ? [] : [post.slug])].map(key => ({
+      params:{ ...params, id:key }, props:{ ...props, index, redirect:key !== id },
+    }))
+  }))
+}
+interface Props { index:number; locale:Locale; redirect:boolean }
+const { index, locale, redirect } = Astro.props
+---
+{redirect ? <Redirect locale={locale} to={localPath(locale,postPath(posts[index]))}/> : <Article index={index} locale={locale}/>}

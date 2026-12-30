@@ -5,6 +5,7 @@ import { generatePostSlug } from '@/server/slug'
 import { AccessError, requireAdmin } from '@/lib/server-auth'
 import { getValidationMessage, postPayloadSchema } from '@/lib/validation'
 import { invalidatePublishedPosts } from '@/server/cache'
+import { schedulePostTranslations } from '@/server/auto-translations'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  invalidatePublishedPosts()
-  return NextResponse.json({ post })
+  if (post.published) schedulePostTranslations(supabase, post.id)
+  const readerBuild = await invalidatePublishedPosts(post.published)
+  return NextResponse.json({ post, readerBuild })
 }

@@ -1,12 +1,14 @@
 import "server-only"
 
 import { unstable_cache } from "next/cache"
+import { activePostFilter } from "@/server/post-archives"
 import {
   mapPostTags,
   mapPostTagsWithLinks,
   POST_CARD_SELECT,
   POST_DETAIL_SELECT,
 } from "@/features/posts/model"
+import type { EditablePost } from "@/features/posts/publication"
 import { createPublicClient } from "@/lib/supabase/public"
 import { createClient as createServerClient } from "@/lib/supabase/server"
 import { buildPostSearchFilter } from "@/lib/validation"
@@ -14,11 +16,30 @@ import { parsePostPublicId } from "@/features/posts/post-path"
 
 const CACHE_SECONDS = 300
 
+export async function getEditablePost(
+  db: Awaited<ReturnType<typeof createServerClient>>,
+  id: string,
+): Promise<EditablePost | null> {
+  const { data, error } = await db.from("posts").select(POST_DETAIL_SELECT).eq("id", id).maybeSingle()
+  if (error) throw new Error("文章读取失败", { cause: error })
+  if (!data) return null
+  const post = mapPostTags(data)
+  return {
+    id: post.id, public_id: post.public_id, created_at: post.created_at,
+    updated_at: post.updated_at, published: post.published,
+    snapshot: {
+      title: post.title, slug: post.slug, content: post.content ?? "",
+      coverImage: post.cover_image ?? "", tags: post.tags,
+    },
+  }
+}
+
 async function queryFeaturedPosts() {
   const supabase = createPublicClient()
   const { data, error } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT)
+    .match(await activePostFilter())
     .eq("published", true)
     .eq("featured", true)
     .order("created_at", { ascending: false })
@@ -33,6 +54,7 @@ export async function getVisiblePostCards(limit: number) {
   const { data, error, count } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT, { count: "exact" })
+    .match(await activePostFilter())
     .order("featured", { ascending: false })
     .order("created_at", { ascending: false })
     .range(0, Math.max(0, limit - 1))
@@ -81,6 +103,7 @@ async function queryPostsByTag(tagId: string, limit: number) {
       `${POST_CARD_SELECT}, matching_tags:post_tags!inner(tag_id)`,
       { count: "exact" }
     )
+    .match(await activePostFilter())
     .eq("matching_tags.tag_id", tagId)
     .eq("published", true)
     .order("featured", { ascending: false })
@@ -103,6 +126,7 @@ async function querySearchResults(search: string, limit: number) {
   const { data, error } = await supabase
     .from("posts")
     .select(POST_CARD_SELECT)
+    .match(await activePostFilter())
     .or(buildPostSearchFilter(search))
     .eq("published", true)
     .order("created_at", { ascending: false })

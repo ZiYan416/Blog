@@ -34,6 +34,19 @@ import type { EditorView } from '@tiptap/pm/view'
 import { TextSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import { normalizeMarkdownBlockBoundaries } from '@/features/posts/markdown-normalization'
+import { resolveImgBedUrl } from '@/lib/image-hosts'
+
+// Remap the rendered image, leaving the Markdown source in the editor intact.
+const ArticleImage = Image.extend({
+  renderHTML({ HTMLAttributes }) {
+    const { src } = HTMLAttributes
+    return ['img', {
+      ...this.options.HTMLAttributes,
+      ...HTMLAttributes,
+      src: typeof src === 'string' ? resolveImgBedUrl(src) : src,
+    }]
+  },
+})
 
 // Create lowlight instance with common languages
 const lowlight = createLowlight(common)
@@ -152,7 +165,7 @@ export function RichEditor({
       // Typography: smart punctuation auto-replacement
       Typography,
       // Image support
-      Image.configure({
+      ArticleImage.configure({
         HTMLAttributes: {
           class: 'editor-image',
         },
@@ -282,7 +295,7 @@ export function RichEditor({
     onCreate: ({ editor }) => {
       onEditorReady(editor)
       if (content) {
-        editor.commands.setContent(normalizeMarkdownBlockBoundaries(content))
+        editor.commands.setContent(normalizeMarkdownBlockBoundaries(content), { emitUpdate: false })
       }
     },
     immediatelyRender: false, // Fix hydration mismatch
@@ -295,6 +308,7 @@ export function RichEditor({
     // Skip if this content was just produced internally by the editor
     if (content === lastInternalContent.current) return
 
+    lastInternalContent.current = content
     const normalizedContent = normalizeMarkdownBlockBoundaries(content)
     const currentContent = getMarkdown(editor)
     if (normalizedContent !== currentContent) {

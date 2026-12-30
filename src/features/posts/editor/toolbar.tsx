@@ -18,7 +18,7 @@ import {
   Eye,
   Columns,
   Link as LinkIcon,
-  Settings,
+  Ellipsis,
   Table as TableIcon,
   Minus,
   AlignLeft,
@@ -27,16 +27,11 @@ import {
   Loader2,
   type LucideIcon,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
@@ -208,173 +203,53 @@ const alignItems: ToolbarItem[] = [
   },
 ]
 
-function ToolbarGroup({
-  items,
-  editor,
-  onAction,
-  uploadingImages,
-}: {
-  items: ToolbarItem[]
-  editor: Editor | null
-  onAction: (action: MarkdownAction) => void
-  uploadingImages?: boolean
-}) {
-  return (
-    <>
-      {items.map((item, index) => {
-        const isActive = editor && !editor.isDestroyed && item.isActive ? item.isActive(editor) : false
-        const tooltip = item.shortcut ? `${item.title} (${item.shortcut})` : item.title
-        const isUploadingImage = item.action === 'image' && uploadingImages
-
-        return (
-          <Button
-            key={index}
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-9 w-9 md:h-8 md:w-8 rounded-lg transition-all duration-150 flex-shrink-0",
-              isActive
-                ? "bg-black/10 dark:bg-white/15 text-black dark:text-white shadow-sm"
-                : "text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5 hover:text-neutral-800 dark:hover:text-neutral-200"
-            )}
-            onClick={() => onAction(item.action)}
-            title={isUploadingImage ? "图片上传中……" : tooltip}
-            disabled={isUploadingImage}
-          >
-            {isUploadingImage ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <item.icon className="h-4 w-4" />
-            )}
-          </Button>
-        )
-      })}
-    </>
-  )
+function ToolbarGroup({ items, editor, onAction, uploadingImages }: Pick<ToolbarProps, "editor" | "onAction" | "uploadingImages"> & { items: ToolbarItem[] }) {
+  return items.map(item => {
+    const active = editor && !editor.isDestroyed && item.isActive ? item.isActive(editor) : false
+    const busy = item.action === 'image' && uploadingImages
+    return (
+      <button type="button" key={item.action} data-compact={compact.has(item.action)} aria-label={item.title} aria-pressed={active}
+        title={item.shortcut ? item.title + " · " + item.shortcut : item.title}
+        disabled={busy} onMouseDown={event => event.preventDefault()} onClick={() => onAction(item.action)}>
+        {busy ? <Loader2 className="animate-spin" /> : <item.icon />}
+      </button>
+    )
+  })
 }
 
-function ToolbarSeparator() {
-  return <div className="w-px h-5 bg-black/8 dark:bg-white/8 mx-0.5 flex-shrink-0" />
-}
+const tools = [...textFormatItems, ...paragraphItems, ...insertItems, ...alignItems]
+const main = new Set<MarkdownAction>(["bold", "italic", "h2", "quote", "list", "ordered-list", "code-block", "link", "image", "table"])
+const essential = tools.filter(item => main.has(item.action))
+const compact = new Set<MarkdownAction>(["bold", "h2", "link", "image"])
+const extra = tools.filter(item => !compact.has(item.action))
 
-export function Toolbar({
-  viewMode,
-  onViewModeChange,
-  onAction,
-  editor,
-  uploadingImages,
-}: ToolbarProps) {
-  const [showAdvancedMode, setShowAdvancedMode] = useState(false)
-
+export function Toolbar({ viewMode, onViewModeChange, onAction, editor, uploadingImages }: ToolbarProps) {
   return (
-    <div className="flex items-center gap-0.5 p-2 md:p-2 border-b border-black/5 dark:border-white/5 bg-neutral-50/50 dark:bg-neutral-800/50 sticky top-0 z-10 backdrop-blur-md overflow-x-auto">
-      {/* 桌面端视图模式切换 */}
-      <div className="hidden md:flex items-center gap-1 border-r border-black/10 dark:border-white/10 pr-2 mr-1 flex-shrink-0">
-        {viewMode !== 'split' && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className={cn(
-              "h-8 w-8 rounded-lg transition-colors",
-              "text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
-            )}
-            onClick={() => onViewModeChange(viewMode === 'source' ? 'rich' : 'source')}
-            title={viewMode === 'source' ? "切换到所见即所得" : "切换到源码模式"}
-          >
-            {viewMode === 'source' ? <Eye className="h-4 w-4" /> : <Code className="h-4 w-4" />}
-          </Button>
-        )}
-
-        <Button
-          variant="ghost"
-          size="icon"
-          className={cn(
-            "h-8 w-8 rounded-lg transition-colors",
-            viewMode === 'split'
-              ? "bg-black text-white dark:bg-white dark:text-black"
-              : "text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
-          )}
-          onClick={() => onViewModeChange(viewMode === 'split' ? 'source' : 'split')}
-          title={viewMode === 'split' ? "退出分栏" : "分栏编辑"}
-        >
-          <Columns className="h-4 w-4" />
-        </Button>
+    <div className="writer-toolrow" role="group" aria-label="编辑工具">
+      <div className="writer-modes">
+        <button type="button" title={viewMode === "source" ? "切换到所见即所得" : "切换到源码模式"}
+          aria-label={viewMode === "source" ? "切换到所见即所得" : "切换到源码模式"}
+          onClick={() => onViewModeChange(viewMode === "source" ? "rich" : "source")}>
+          {viewMode === "source" ? <Eye /> : <Code />}<span>{viewMode === "source" ? "富文本" : "源码"}</span>
+        </button>
+        <button type="button" title={viewMode === "split" ? "退出分栏" : "分栏编辑"} aria-pressed={viewMode === "split"}
+          onClick={() => onViewModeChange(viewMode === "split" ? "rich" : "split")}><Columns /></button>
       </div>
-
-      {/* 移动端高级模式切换 */}
-      <div className="md:hidden flex items-center border-r border-black/10 dark:border-white/10 pr-2 mr-1 flex-shrink-0">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 rounded-lg text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
-              title="编辑器设置"
-            >
-              <Settings className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuLabel>编辑器模式</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                setShowAdvancedMode(false)
-                onViewModeChange('rich')
-              }}
-              className={viewMode === 'rich' && !showAdvancedMode ? "bg-black/5 dark:bg-white/5" : ""}
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              富文本模式（推荐）
+      <div className="writer-formats">
+        <ToolbarGroup items={essential} editor={editor} onAction={onAction} uploadingImages={uploadingImages} />
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label="更多格式" title="更多格式"><Ellipsis /></button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="studio writer-more" onCloseAutoFocus={event => event.preventDefault()}>
+          {extra.map(item => (
+            <DropdownMenuItem key={item.action} data-repeated={main.has(item.action)} onSelect={() => onAction(item.action)}>
+              <item.icon size={16} />{item.title}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setShowAdvancedMode(true)
-                onViewModeChange('source')
-              }}
-              className={viewMode === 'source' && showAdvancedMode ? "bg-black/5 dark:bg-white/5" : ""}
-            >
-              <Code className="w-4 h-4 mr-2" />
-              源码模式（高级）
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {/* 工具栏按钮 - 分组 */}
-      <div className="flex items-center gap-0.5 flex-shrink-0">
-        {/* 文本格式组 */}
-        <ToolbarGroup
-          items={textFormatItems}
-          editor={editor}
-          onAction={onAction}
-          uploadingImages={uploadingImages}
-        />
-        <ToolbarSeparator />
-        {/* 段落格式组 */}
-        <ToolbarGroup
-          items={paragraphItems}
-          editor={editor}
-          onAction={onAction}
-          uploadingImages={uploadingImages}
-        />
-        <ToolbarSeparator />
-        {/* 对齐组 */}
-        <ToolbarGroup
-          items={alignItems}
-          editor={editor}
-          onAction={onAction}
-          uploadingImages={uploadingImages}
-        />
-        <ToolbarSeparator />
-        {/* 插入组 */}
-        <ToolbarGroup
-          items={insertItems}
-          editor={editor}
-          onAction={onAction}
-          uploadingImages={uploadingImages}
-        />
-      </div>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 }

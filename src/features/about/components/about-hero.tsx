@@ -14,19 +14,21 @@ import {
 } from "lucide-react";
 import { useDataSaver } from "@/features/settings/hooks/use-data-saver";
 import { SiteBrandName } from "@/components/ui/site-brand-name";
+import { IMGBED_ORIGIN } from "@/lib/image-hosts";
+import { readerUrl } from "@/lib/reader-url";
 
 const VIDEO_URL = "/videos/about/aquarium-loop-v1.mp4";
 const POSTER_URL = "/videos/about/aquarium-poster-v1.jpg";
 
 const destinations = [
   {
-    href: "https://lunalbl.com",
+    href: readerUrl("/") || "https://lunalbl.com",
     brand: true,
     detail: "文字与生活",
     icon: Globe2,
   },
   {
-    href: "https://img.lunalbl.com",
+    href: IMGBED_ORIGIN,
     label: "Image Bed",
     detail: "图片与文件",
     icon: ImageIcon,

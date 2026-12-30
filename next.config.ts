@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readerUrl } from "./src/lib/reader-url";
 import {
   getSupabaseHostname,
   IMGBED_HOSTNAME,
@@ -8,7 +9,18 @@ const supabaseHostname = getSupabaseHostname();
 
 const nextConfig: NextConfig = {
   async headers() {
+    const reader = readerUrl("/");
     return [
+      {
+        source: "/interact/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: `frame-ancestors 'self'${reader ? ` ${new URL(reader).origin}` : ""}`,
+          },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
       {
         source: "/videos/:asset*",
         headers: [

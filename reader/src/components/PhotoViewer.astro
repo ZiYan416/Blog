@@ -1,0 +1,78 @@
+---
+import { text, type Locale } from '../lib/i18n'
+interface Props { locale:Locale }
+const t = text[Astro.props.locale]
+---
+<dialog id="viewer" aria-label={t.zoom}>
+  <form method="dialog"><button aria-label={t.closeZoom} autofocus>×</button></form>
+  <figure>
+    <img alt="" />
+    <figcaption>
+      <button type="button" aria-label={t.previousPhoto} data-prev>←</button>
+      <div aria-live="polite"><span data-counter></span><span data-caption></span></div>
+      <button type="button" aria-label={t.nextPhoto} data-next>→</button>
+    </figcaption>
+  </figure>
+</dialog>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('#viewer')!
+  const photo = viewer.querySelector('img')!
+  const counter = viewer.querySelector<HTMLElement>('[data-counter]')!
+  const caption = viewer.querySelector<HTMLElement>('[data-caption]')!
+  const prev = viewer.querySelector<HTMLButtonElement>('[data-prev]')!
+  const next = viewer.querySelector<HTMLButtonElement>('[data-next]')!
+  let group: HTMLAnchorElement[] = []
+  let current = 0
+  function show(index:number) {
+    current = (index + group.length) % group.length
+    const link = group[current]
+    photo.src = link.href
+    photo.alt = link.querySelector('img')!.alt
+    caption.textContent = photo.alt
+    counter.textContent = group.length > 1 ? (current + 1) + ' / ' + group.length : ''
+    prev.hidden = next.hidden = group.length <= 1
+  }
+  if (typeof viewer.showModal === 'function') {
+    document.querySelectorAll('[data-pictures]').forEach(container => {
+      const items = [...container.querySelectorAll<HTMLAnchorElement>('a[data-image]')]
+      items.forEach((link,i) => {
+        link.setAttribute('aria-haspopup','dialog')
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          group = items
+          show(i)
+          viewer.showModal()
+        })
+      })
+    })
+    viewer.addEventListener('click', e => { if (e.target === viewer || e.target === photo) viewer.close() })
+    viewer.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') show(current - 1)
+      if (e.key === 'ArrowRight') show(current + 1)
+    })
+    let start: Touch | undefined
+    photo.addEventListener('touchstart', e => { start = e.touches.length === 1 ? e.touches[0] : undefined }, {passive:true})
+    photo.addEventListener('touchend', e => {
+      if (!start || !e.changedTouches.length) return
+      const dx = e.changedTouches[0].clientX - start.clientX
+      const dy = e.changedTouches[0].clientY - start.clientY
+      if (Math.abs(dx) > Math.max(45,Math.abs(dy)*1.5)) show(current + (dx < 0 ? 1 : -1))
+      start = undefined
+    })
+    prev.addEventListener('click',()=>show(current-1))
+    next.addEventListener('click',()=>show(current+1))
+  }
+</script>
+<style>
+  #viewer{border:0;padding:0;color:#fff7e5;background:transparent;max-width:96vw;max-height:98dvh}
+  #viewer::backdrop{background:#151411ee}
+  form{display:flex;justify-content:flex-end}
+  button{min-width:46px;height:46px;font-size:25px;border-radius:50%}
+  button:hover{background:#ffffff14;color:#fff}
+  figure{width:min(94vw,1280px)}
+  img{margin:auto;max-width:100%;max-height:calc(95dvh - 156px);object-fit:contain;cursor:zoom-out}
+  figcaption{display:flex;align-items:center;justify-content:center;text-align:center;gap:10px;margin-top:14px}
+  figcaption div{flex:1;line-height:1.7;max-height:90px;overflow:auto;overflow-wrap:anywhere;font-size:15px;white-space:pre-line}
+  [data-counter]:not(:empty){font:13px var(--mini);margin-right:12px;color:#d5c19d;white-space:nowrap}
+</style>

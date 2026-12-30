@@ -2,6 +2,19 @@
 
 本手册记录本仓库的**项目特定**维护约定；通用行为准则、Issue/PR 默认模板和安全报告指引可由账号级公开 `.github` 仓库统一提供。仓库已有的 Issue/PR 模板优先级高于账号默认模板，不应为统一而覆盖。
 
+## 日常维护
+
+阅读站、经典版和写作后台都在 [ZiYan416/Blog](https://github.com/ZiYan416/Blog) 维护。两个部署使用同一条 `master` 分支，内容共用一个 Supabase 项目。
+
+| 要做的事 | 入口 |
+| --- | --- |
+| 写作、发布、整理栏目、审核留言、查看统计 | [管理台](https://classic.suzijay.com/dashboard)。日常更新内容无需提交代码。发布后检查阅读站重建结果。 |
+| 归档或恢复 | [文章列表](https://classic.suzijay.com/dashboard/posts)。[历史归档](https://blog.suzijay.com/archive/) 保留公开链接，停止公开须单独撤下。 |
+| 修改读者界面、静态内容或搜索 | `reader/`，见[构建与检查](reader.md#本地运行) |
+| 修改经典版、管理台、登录或评论接口 | `src/`，见[模块边界](architecture.md) |
+| 修改表结构、数据库函数或权限 | `supabase/migrations/` 和数据库测试。先验证隔离库和备份恢复，再按迁移版本升级。 |
+| 本地试写和 MCP 审稿 | [本地工作台](reader.md#本地工作台) 和 [MCP 指南](ai-publishing.md)。本机数据和服务不随仓库发布。 |
+
 ## 分支及合并
 
 - `master`：发布/稳定分支；`develop`：日常集成分支。
@@ -26,7 +39,8 @@ GitHub Actions 的 `.github/workflows/ci.yml` 当前针对 PR 和推送到 `mast
 | 代码规范 | `npm run lint` |
 | 类型检查 | `npm run typecheck` |
 | 单元测试 | `npm test` |
-| 生产构建 | `npm run build` |
+| 经典版与后台构建 | `npm run build` |
+| 阅读站与本地工作台 | `npm run studio:check`、`npm run reader:build`、`npm run reader:verify`、`npm run reader:check` |
 | 浏览器回归 | `npm run test:e2e`（Playwright） |
 | 数据库验证 | `supabase start`、`supabase test db` |
 
@@ -42,7 +56,7 @@ GitHub Actions 的 `.github/workflows/ci.yml` 当前针对 PR 和推送到 `mast
 ## 发布和回滚
 
 1. 确认目标提交、CI、待解决的阻断问题及必要的数据备份/迁移说明。
-2. 更新版本说明和 README 中用户需要了解的变更，并由维护者确认发布。
+2. 更新版本说明和 README，确认发布后将 `develop` 合并到 `master`。分别检查 Cloudflare Pages 阅读站和 Vercel 经典版的部署提交、状态及[线上验收项](reader.md#上线验收)。
 3. 生产部署出现回归时优先撤销对应部署或回滚到最近的已验证版本；数据库迁移须单独核查可逆性。
 4. 保留版本、测试证据与事故复盘链接，避免仅通过删除分支处理故障。
 

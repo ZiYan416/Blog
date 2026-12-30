@@ -1,200 +1,41 @@
-"use client";
+import { useState } from "react"
+import { ChartNoAxesCombined } from "lucide-react"
+import { chartValues, metrics, type Day, type Metric } from "./chart-theme"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp } from "lucide-react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
-import {
-  chartAxisStroke,
-  chartGridStroke,
-  chartTooltipContentStyle,
-  chartTooltipItemStyle,
-  chartTooltipLabelStyle,
-} from "./chart-theme";
-
-interface OverviewTabProps {
-  data: {
-    stats: {
-      totalPosts: number;
-      totalPublishedPosts: number;
-      totalViews: number;
-      totalComments: number;
-      totalUsers: number;
-    };
-    recentActivity?: Array<{
-      date: string;
-      posts: number;
-      views: number;
-      comments: number;
-    }>;
-  };
-  rangeText?: {
-    period: string;
-    label: string;
-  };
+const empty = {
+  pages: "这段时间还没有页面浏览记录。",
+  reads: "这段时间还没有文章阅读记录。",
+  finishes: "还没有读者到达文末。",
+  comments: "这段时间没有公开留言或评论。",
 }
 
-export function OverviewTab({ data, rangeText = { period: '7天', label: '7日' } }: OverviewTabProps) {
-  // 检查是否有数据
-  const hasData = data.recentActivity && data.recentActivity.length > 0;
-  const chartData = hasData ? data.recentActivity : generateEmptyData();
-
-  // 计算关键指标
-  const avgViewsPerPost = data.stats.totalPublishedPosts > 0
-    ? Math.round(data.stats.totalViews / data.stats.totalPublishedPosts)
-    : 0;
-
-  const engagementRate = data.stats.totalViews > 0
-    ? ((data.stats.totalComments / data.stats.totalViews) * 100).toFixed(2)
-    : "0.00";
-
-  const metrics = [
-    {
-      label: "平均阅读量",
-      value: avgViewsPerPost,
-      unit: "次/篇",
-      color: "text-blue-500",
-      bgColor: "bg-blue-500/10",
-    },
-    {
-      label: "评论互动率",
-      value: engagementRate,
-      unit: "%",
-      color: "text-green-500",
-      bgColor: "bg-green-500/10",
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      {/* 关键指标卡片 */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4">
-        {metrics.map((metric) => (
-          <Card
-            key={metric.label}
-            className="border-none shadow-sm bg-white dark:bg-neutral-900 rounded-3xl overflow-hidden"
-          >
-            <CardContent className="p-4 md:p-6">
-              <div className="flex items-center justify-center mb-3 md:mb-4">
-                <div className={`p-2 md:p-3 rounded-2xl ${metric.bgColor}`}>
-                  <TrendingUp className={`w-4 h-4 md:w-6 md:h-6 ${metric.color}`} />
-                </div>
-              </div>
-              <div className="space-y-1 text-center">
-                <div className="text-xl md:text-2xl font-bold">
-                  {metric.value}
-                  <span className="text-xs md:text-sm text-neutral-500 ml-1 font-normal">
-                    {metric.unit}
-                  </span>
-                </div>
-                <div className="text-[10px] md:text-xs text-neutral-500">{metric.label}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* 趋势图表 */}
-      <Card className="border-none shadow-sm bg-white dark:bg-neutral-900 rounded-3xl overflow-hidden">
-        <CardHeader>
-          <CardTitle className="text-lg">过去 {rangeText.period} 趋势</CardTitle>
-        </CardHeader>
-        <CardContent className="px-2 md:px-6 pb-6">
-          <div className="relative">
-            {!hasData && (
-              <div className="absolute inset-0 flex items-center justify-center z-10 bg-white/80 dark:bg-neutral-900/80 rounded-lg">
-                <div className="text-center">
-                  <p className="text-neutral-400 text-sm">暂无数据</p>
-                  <p className="text-neutral-300 text-xs mt-1">等待系统收集统计信息</p>
-                </div>
-              </div>
-            )}
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={chartData} margin={{ top: 5, right: 15, left: -15, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chartGridStroke} />
-                <XAxis
-                  dataKey="date"
-                  stroke={chartAxisStroke}
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  angle={-45}
-                  textAnchor="end"
-                  height={70}
-                  dy={10}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  stroke={chartAxisStroke}
-                  fontSize={11}
-                  tickLine={false}
-                  axisLine={false}
-                  width={40}
-                />
-                <Tooltip
-                  contentStyle={chartTooltipContentStyle}
-                  itemStyle={chartTooltipItemStyle}
-                  labelStyle={chartTooltipLabelStyle}
-                />
-                <Legend
-                  wrapperStyle={{
-                    paddingTop: "20px",
-                    fontSize: "12px",
-                  }}
-                  iconSize={12}
-                />
-
-                <Line
-                  type="monotone"
-                  dataKey="views"
-                  name="阅读量"
-                  stroke="#8b5cf6"
-                  strokeWidth={2}
-                  dot={{ fill: "#8b5cf6", r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="comments"
-                  name="评论数"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  dot={{ fill: "#10b981", r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="posts"
-                  name="发布文章"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                  dot={{ fill: "#3b82f6", r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+export function OverviewTab({ days, metric, range }: { days: Day[]; metric: Metric; range: string }) {
+  const rows = chartValues(days, metric)
+  const [selected, setSelected] = useState<number | null>(null)
+  const maximum = Math.max(...rows.map(row => row.value), 0)
+  const total = rows.reduce((sum, row) => sum + row.value, 0)
+  const { unit, title } = metrics[metric]
+  if (!total) return <div className="stats-empty">
+    <ChartNoAxesCombined size={28} strokeWidth={1.35} />
+    <span>{days.length ? empty[metric] : "这段时间没有可用的统计记录。"}</span>
+  </div>
+  const current = rows[selected ?? rows.length - 1]
+  const interval = Math.ceil(rows.length / 6)
+  return <div className="stats-plot">
+    <div className="stats-readout">
+      <span>{range}共 <b>{total.toLocaleString("zh-CN")}</b> {unit}</span>
+      <output>{current.date.replaceAll("-", ".")}　{current.value} {unit}</output>
     </div>
-  );
-}
-
-// 生成空数据占位符（用于显示坐标轴）
-function generateEmptyData() {
-  const days = ["01-01", "01-02", "01-03", "01-04", "01-05"];
-  return days.map((day) => ({
-    date: day,
-    posts: 0,
-    views: 0,
-    comments: 0,
-  }));
+    <div className="stats-bars" role="group" aria-label={title} onMouseLeave={() => setSelected(null)}>
+      {rows.map(({ date, value }, i) => {
+        const label = date.length === 10 ? date.slice(5).replace("-", ".") : date.slice(2).replace("-", ".")
+        return <button key={date} type="button"
+          aria-label={date + " · " + value + " " + unit} aria-pressed={selected === i}
+          onMouseEnter={() => setSelected(i)} onClick={() => setSelected(i)} onFocus={() => setSelected(i)}>
+          <span style={{ height: (100 * value / maximum) + "%" }} />
+          {(i % interval === 0 || i === rows.length - 1 && i % interval > interval / 2) && <small>{label}</small>}
+        </button>
+      })}
+    </div>
+  </div>
 }

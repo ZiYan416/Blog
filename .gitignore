@@ -20,6 +20,23 @@
 /.next/
 /out/
 
+# Astro reader build output, generated content and media
+/reader/.astro/
+/reader/dist/
+/reader/.cache/
+/reader/debug.log
+/reader/public/media/
+/reader/public/link-icons/
+/reader/public/fonts/body-*.woff2
+/reader/public/search-*.json
+/reader/node_modules/
+
+# Local writing demo. Only source code belongs in Git.
+/studio-demo/.local/
+/studio-demo/.next/
+/studio-demo/public/
+/studio-demo/next-env.d.ts
+
 # production
 /build
 

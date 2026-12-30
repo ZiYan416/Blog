@@ -1,0 +1,31 @@
+---
+import Shell from '../../components/Shell.astro'
+import Entries from '../../components/Entries.astro'
+import { homeIntro } from '../../../../src/features/studio/settings'
+import { config, postsFor } from '../../lib/site'
+import { localPath, routes, text, type Locale } from '../../lib/i18n'
+export const getStaticPaths = routes
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const t = text[locale]
+const posts = postsFor(locale)
+const intro = homeIntro(config.settings, locale)
+const bio = intro.bio.split(/(GitHub)/g)
+---
+<Shell locale={locale}>
+  <section class="intro">
+    <div class="intro-copy">
+      <h1>{intro.greeting.split(/((?:我是\s*)?Suzi Jay[。.!！]?)/g).map(part => part.includes("Suzi Jay") ? <span>{part}</span> : part)}</h1>
+      <p class="byline">{intro.byline}</p>
+      <p class="bio">{bio.map(part => part === "GitHub" ? <a href="https://github.com/ZiYan416">GitHub<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5l7-7m-6 0h6v6"/></svg></a> : part)}</p>
+    </div>
+    <img src="/moonwatcher.webp" width="600" height="600" alt={t.illustration} />
+  </section>
+  <section id="index" aria-labelledby="recent">
+    <div class="list-head">
+      <h2 id="recent">{t.recent}</h2>
+      <a class="all-posts" href={localPath(locale,'/post/')}>{t.all} <span aria-hidden="true">→</span></a>
+    </div>
+    <Entries locale={locale} posts={posts.slice(0,5)} />
+  </section>
+</Shell>

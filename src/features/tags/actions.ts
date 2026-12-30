@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { generatePostSlug } from '@/server/slug'
+import { invalidatePublishedPosts } from '@/server/cache'
 
 // Helper to check admin status
 async function checkAdmin() {
@@ -105,6 +106,15 @@ export async function createTag(tagName: string) {
   revalidatePath('/admin/posts/[id]/edit')
   return { success: true }
 }
+
+// Archived articles still render their tags even when the public tag index counts zero.
+async function hasPublishedPosts(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const { data, error } = await supabase.from('post_tags').select('post:posts!inner(published)')
+    .eq('tag_id', id).eq('post.published', true).limit(1)
+  if (error) throw error
+  return data.length > 0
+}
+
 export async function deleteTag(id: string) {
   // Check Admin Permission
   const isAdmin = await checkAdmin()
@@ -114,18 +124,22 @@ export async function deleteTag(id: string) {
 
   const supabase = await createClient()
 
+  const rebuild = await hasPublishedPosts(supabase, id)
   const { error } = await supabase
     .from('tags')
     .delete()
     .eq('id', id)
+    .select('id')
+    .single()
 
   if (error) {
     console.error('Error deleting tag:', error)
     return { error: 'Failed to delete tag' }
   }
 
-  revalidatePath('/tags')
-  return { success: true }
+  revalidatePath('/tag')
+  const readerBuild = await invalidatePublishedPosts(rebuild)
+  return { success: true, readerBuild }
 }
 
 export async function updateTag(id: string, name: string) {
@@ -139,16 +153,20 @@ export async function updateTag(id: string, name: string) {
 
   const slug = generatePostSlug(name)
 
+  const rebuild = await hasPublishedPosts(supabase, id)
   const { error } = await supabase
     .from('tags')
     .update({ name, slug })
     .eq('id', id)
+    .select('id')
+    .single()
 
   if (error) {
     console.error('Error updating tag:', error)
     return { error: 'Failed to update tag' }
   }
 
-  revalidatePath('/tags')
-  return { success: true }
+  revalidatePath('/tag')
+  const readerBuild = await invalidatePublishedPosts(rebuild)
+  return { success: true, readerBuild }
 }

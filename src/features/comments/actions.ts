@@ -18,6 +18,10 @@ export async function submitComment(postId: string, formData: FormData, parentId
   }
 
   const { content, parentId: validatedParentId } = parsedSubmission.data
+  const guestbook = postId === 'guestbook'
+  if (guestbook && process.env.READER_SECTIONS_ENABLED !== 'true') {
+    return { error: '留言簿尚未开放' }
+  }
   // 检查当前用户是否登录
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -40,7 +44,7 @@ export async function submitComment(postId: string, formData: FormData, parentId
   const { error } = await supabase
     .from('comments')
     .insert({
-      post_id: postId,
+      ...(guestbook ? { post_id: null, is_guestbook: true } : { post_id: postId }),
       user_id: user.id, // 使用当前登录用户的 ID
       content,
       approved: approved,
@@ -52,7 +56,7 @@ export async function submitComment(postId: string, formData: FormData, parentId
     return { error: '发表评论失败，请稍后重试' }
   }
 
-  invalidatePublishedComments()
-  revalidatePath(`/post/[slug]`, 'page')
+  if (approved) invalidatePublishedComments()
+  if (!guestbook) revalidatePath('/post/[slug]', 'page')
   return { success: true, approved }
 }

@@ -38,20 +38,18 @@ interface PublicCommentProfile {
   card_bg: string | null
 }
 
-async function queryComments(postId: string): Promise<Comment[]> {
+async function queryComments(postId: string | null): Promise<Comment[]> {
   const supabase = createPublicClient()
+  const query = supabase
+    .from("comments")
+    .select("id, user_id, content, created_at, approved, parent_id, reply_count")
+    .eq("approved", true)
+    .order("created_at", { ascending: false })
   const [
     { data: comments, error },
     { data: profileRows, error: profileError },
   ] = await Promise.all([
-    supabase
-      .from("comments")
-      .select(
-        "id, user_id, content, created_at, approved, parent_id, reply_count"
-      )
-      .eq("post_id", postId)
-      .eq("approved", true)
-      .order("created_at", { ascending: false }),
+    postId === null ? query.eq("is_guestbook", true) : query.eq("post_id", postId),
     supabase
       .from("public_profiles")
       .select("id, display_name, avatar_url, bio, card_bg"),

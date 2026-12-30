@@ -1,0 +1,31 @@
+---
+import type { ReaderPost } from '../lib/content'
+import { date, postPath, hasVersion } from '../lib/site'
+import { text, localPath, tagName, type Locale } from '../lib/i18n'
+import '../styles/index.css'
+
+interface Props { locale:Locale; posts: ReaderPost[]; shortDate?: boolean; searchable?: boolean }
+const { locale, posts, shortDate, searchable } = Astro.props
+---
+<ol class="entries" role="list">
+  {posts.map(post => {
+    const published = date(post.created_at)
+    const original = !hasVersion(locale,post.public_id)
+    return (
+      <li data-id={post.public_id} data-year={published.slice(0, 4)}
+          data-tags={searchable ? post.tags.flatMap(tag => [tag.name,tagName(locale,tag.name)]).join(' ') : undefined}>
+        <a href={localPath(locale,postPath(post))}>
+          <time datetime={post.created_at}>{shortDate ? published.slice(5) : published}</time>
+          <span class="entry-title"><span lang={original?'zh-CN':undefined}>{post.title}</span>{original && <small class="original">{text[locale].original}</small>}{post.featured && (
+            <svg class="featured" role="img" aria-label={text[locale].featured} viewBox="0 0 16 16" width="15" height="15" fill="currentColor">
+              <title>{text[locale].featured}</title>
+              <path d="M8 0c.8 5.6 2.4 7.2 8 8-5.6.8-7.2 2.4-8 8-.8-5.6-2.4-7.2-8-8C5.6 7.2 7.2 5.6 8 0Z"/>
+            </svg>
+          )}</span>
+          {post.cover && <img class="entry-cover" src={post.cover.thumbnail} alt="" decoding="async"
+            loading="lazy" width="104" height="62" />}
+        </a>
+      </li>
+    )
+  })}
+</ol>

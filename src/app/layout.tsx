@@ -5,10 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { AppProviders } from "@/app/providers";
 import { cn } from "@/lib/utils";
 import { siteConfig } from "@/lib/site-config";
-import { SiteLoader } from "@/components/layout/site-loader";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { THEME_INIT_SCRIPT } from "@/features/settings/theme-init";
-import { DataSaverNotice } from "@/features/settings/components/data-saver-notice";
 
 const instrumentSerif = Instrument_Serif({
   weight: ["400"],
@@ -27,6 +25,7 @@ const pixelifySans = Pixelify_Sans({
 
 export const metadata: Metadata = {
   metadataBase: siteConfig.url,
+  manifest: "/blog.webmanifest",
   title: {
     default: siteConfig.name,
     template: `%s | ${siteConfig.name}`
@@ -69,10 +68,8 @@ export default function RootLayout({
         instrumentSerif.variable,
         pixelifySans.variable
       )}>
-        <SiteLoader />
         <AppProviders>
           <SiteChrome>{children}</SiteChrome>
-          <DataSaverNotice />
           <Toaster />
         </AppProviders>
       </body>

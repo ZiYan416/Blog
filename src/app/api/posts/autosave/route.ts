@@ -357,11 +357,19 @@ export async function DELETE(request: NextRequest) {
     )
   }
 
-  const { error } = await supabase
+  const version = z.coerce.number().int().positive().safeParse(request.nextUrl.searchParams.get("version"))
+  if (!version.success) {
+    return NextResponse.json({ error: "请指定要清理的草稿版本。" }, { status: 400, headers: NO_STORE_HEADERS })
+  }
+
+  const { data, error } = await supabase
     .from("post_autosaves")
     .delete()
     .eq("id", draftId)
     .eq("author_id", user.id)
+    .eq("version", version.data)
+    .select("id")
+    .maybeSingle()
 
   if (error) {
     return NextResponse.json(
@@ -370,5 +378,6 @@ export async function DELETE(request: NextRequest) {
     )
   }
 
+  if (!data) return conflictResponse("草稿已更新或已删除，请重新打开文章。", "AUTOSAVE_CONFLICT")
   return NextResponse.json({ success: true }, { headers: NO_STORE_HEADERS })
 }

@@ -4,6 +4,9 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/cache", () => ({
   unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }))
+vi.mock("@/server/post-archives", () => ({
+  activePostFilter: async () => ({ archived: false }),
+}))
 vi.mock("@/lib/supabase/public", () => ({
   createPublicClient: vi.fn(),
 }))
@@ -34,6 +37,7 @@ describe("post repository visibility", () => {
     }
     const query = {
       select: vi.fn(),
+      match: vi.fn().mockReturnThis(),
       order: vi.fn(),
       range: vi.fn(),
     }
@@ -52,6 +56,7 @@ describe("post repository visibility", () => {
 
     expect(createServerClient).toHaveBeenCalledOnce()
     expect(createPublicClient).not.toHaveBeenCalled()
+    expect(query.match).toHaveBeenCalledWith({ archived: false })
     expect(result).toEqual({
       posts: [
         {
