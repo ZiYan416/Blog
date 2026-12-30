@@ -71,6 +71,13 @@ describe("classic to reader URLs", () => {
     expect(readerUrl("/post/100024")).toBe("https://blog.suzijay.com/post/100024")
     expect(() => readerUrl("//other.example/")).toThrow()
   })
+
+  it.each(["http://blog.example", "https://blog.example/path", "https://user@blog.example"])(
+    "does not embed an invalid reader origin %s", value => {
+      vi.stubEnv("NEXT_PUBLIC_READER_URL", value)
+      expect(() => readerUrl("/")).toThrow()
+    },
+  )
 })
 
 describe("reader deployment hook", () => {
