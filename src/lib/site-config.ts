@@ -1,6 +1,11 @@
+import { readerOrigin } from "./reader-url";
+
 const DEFAULT_SITE_URL = "http://localhost:3000";
 
 function resolveSiteUrl() {
+  const classic = process.env.READER_CLASSIC_ORIGIN?.trim();
+  if (classic) return new URL(readerOrigin(classic));
+
   const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 
   try {
