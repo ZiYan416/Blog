@@ -29,7 +29,7 @@
 
 ## 🖥️ 在线体验 (Live Preview)
 
-**[访问 Jay's Blog](https://www.lunalbl.com/)** · [文章列表](https://www.lunalbl.com/post) · [关于作者](https://www.lunalbl.com/about)
+**[Suzi Jay 阅读站](https://blog.suzijay.com/)** · [全部文章](https://blog.suzijay.com/post/) · [历史归档](https://blog.suzijay.com/archive/) · [经典版](https://classic.suzijay.com/) · [维护指南](docs/MAINTENANCE.md)
 
 在线站点可体验首页、文章阅读、响应式布局及深浅色主题。交互演示与实现详解：[圆形扩散主题切换（含动图）](https://www.lunalbl.com/post/100022)。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
 
@@ -43,12 +43,10 @@
 
 ## ✨ 核心特性 (Features)
 
-### 🎨 极致的视觉体验
-- **现代化设计**: 采用 shadcn/ui 组件库，结合 Glassmorphism (毛玻璃) 效果，界面干净、通透。
-- **响应式交互**: 完美适配移动端与桌面端，包含优雅的侧滑菜单与手势交互。
-- **深色模式**: 完美的系统级深色模式支持，护眼且炫酷。
-- **排版美学**: 集成 **Noto Serif SC** (思源宋体)，为标题和文学内容带来印刷品般的阅读质感。
-- **流畅动画**: 基于 Framer Motion 的页面转场、开屏动画 (Splash Screen) 和微交互。
+### 🎨 阅读体验
+- 桌面端使用跟随章节展开的左侧目录，手机端可折叠目录。阅读站使用霞鹜文楷标题、浅纸色与深咖灰两套主题。
+- 中文、英文和日文界面共享公开内容，缺少译文时显示中文原文。正文、封面、字体与搜索索引随静态站发布。
+- 读者可以从同一篇文章切换到经典版，继续使用原有评论、登录、分享和赞赏。
 
 ### ✍️ 强大的写作系统
 - **双模编辑器**: 基于 Tiptap 构建，支持 **所见即所得 (WYSIWYG)** 与 **Markdown 源码** 双向切换。
@@ -133,6 +131,7 @@ npm run reader:dev
 源码采用“路由编排 + 领域模块 + 共享基础设施”的组织方式：
 
 - `reader/` 存放 Astro 页面、静态构建脚本及产物校验。
+- `studio-demo/` 提供本地工作台和 MCP 审稿入口，线上管理台在 `src/` 中维护。
 - `src/app`：Next.js 路由、页面和 Route Handlers。
 - `src/features`：认证、文章、评论、标签、资料、后台等领域代码。
 - `src/components`：仅保留跨页面布局和领域无关 UI。
@@ -148,6 +147,10 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
+npm run studio:check
+npm run reader:build
+npm run reader:verify
+npm run reader:check
 ```
 
 单元测试使用 Vitest，端到端测试使用 Playwright。运行前请按项目环境配置测试所需服务。

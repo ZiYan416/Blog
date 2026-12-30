@@ -29,24 +29,20 @@
 
 ## 🖥️ ライブプレビュー (Live Preview)
 
-**[Jay's Blog を見る](https://www.lunalbl.com/)** · [記事一覧](https://www.lunalbl.com/post) · [作者について](https://www.lunalbl.com/about)
+**[Suzi Jay ブログ](https://blog.suzijay.com/ja/)** · [記事一覧](https://blog.suzijay.com/ja/post/) · [アーカイブ](https://blog.suzijay.com/ja/archive/) · [クラシック版](https://classic.suzijay.com/) · [運用ガイド](docs/MAINTENANCE.md)
 
 公開サイトではホームページ、記事閲覧、レスポンシブレイアウト、ライト・ダークテーマを体験できます。[円形テーマ切り替えのデモと実装解説（中国語、GIF 付き）](https://www.lunalbl.com/post/100022)もご覧ください。編集・管理機能を試すには、ご自身の環境にデプロイしてください。公開管理者アカウントは提供していません。
 
 ## 📖 プロジェクト紹介 (Introduction)
 
-これは **Next.js 16 (App Router)** と **Supabase** で構築された、モダンな個人ブログシステムです。
-
-単なるコンテンツ管理システム（CMS）にとどまらず、読書体験と視覚的な美しさにこだわったデジタル空間です。ミニマリズムのデザインスタイルと、スムーズなインタラクションアニメーション、強力な執筆ツールを融合させ、クリエイターには純粋な表現プラットフォームを、読者には快適な閲覧環境を提供することを目指しています。
+このリポジトリでは、Astro の閲覧サイトと Next.js 16 のクラシック版、執筆用の管理画面をまとめて管理しています。記事とコメントは両サイトで同じ Supabase データベースを使います。管理画面で記事をアーカイブした後も、元の URL とコメントは引き続き公開されます。
 
 ## ✨ 主な機能 (Features)
 
-### 🎨 究極の視覚体験
-- **モダンなデザイン**: shadcn/ui を採用し、Glassmorphism（すりガラス効果）を組み合わせた、透明感のあるクリーンなUI。
-- **レスポンシブな操作性**: モバイルおよびデスクトップデバイスに完全対応、エレガントなスライドメニューやスワイプ操作をサポート。
-- **ダークモード**: システムに連動する完璧なダークモード、目に優しく洗練されたデザイン。
-- **タイポグラフィの美学**: **Noto Serif SC**（源ノ明朝）を統合し、見出しやテキストに印刷物のような質感を提供。
-- **滑らかなアニメーション**: Framer Motionに基づく、ページ遷移、スプラッシュ画面、マイクロインタラクション。
+### 🎨 記事の閲覧
+- 表示言語は中国語、英語、日本語から選べます。翻訳がない記事には中国語の原文を表示します。
+- 本文、年、タグで検索できます。記事の画像や表紙、フォント、検索用のデータもサイトと一緒に配信します。
+- 紙色とダークブラウンのテーマを切り替えられます。パソコンでは左側に目次を表示し、スマートフォンでは折りたためます。
 
 ### ✍️ 強力な執筆システム
 - **デュアルモードエディタ**: Tiptapを基盤とし、**WYSIWYG**（見たままの編集）と **Markdownソース** の双方向の切り替えをサポート。
@@ -55,7 +51,7 @@
 
 ### 🛡️ 堅牢な技術アーキテクチャ
 - **フルスタックの型安全性**: TypeScript + Supabaseの自動生成型により、フロントエンド・バックエンドのデータ安全性を確保。
-- **エンタープライズ級の認証**: パスワードリセット、アバターのアップロード（自動圧縮とクリーンアップ）、プロフィール管理をサポートする完全な認証フロー。
+- **ログイン**　サイト管理者が記事を管理します。読者は GitHub またはメールアドレスでログインしてコメントできます。
 - **高パフォーマンス**: Next.js React Server Components (RSC)、Markdown のサーバー側レンダリング、コメントのストリーミング、必要に応じたリソース読み込み。
 - **SEO フレンンドリー**: Sitemap、Robots 構成、および JSON-LD 構造化データを自動生成し、検索エンジンでのインデックスを最適化。
 
@@ -82,7 +78,7 @@ Markdown のサーバー側レンダリング、遅延読み込み、サーバ�
 
 ## 🚀 クイックスタート (Quick Start)
 
-必要環境：Node.js >= 22.0.0。
+必要環境：Node.js >= 22.22.0。
 
 ### 1. プロジェクトのクローン
 
@@ -96,7 +92,7 @@ cd Blog
 パッケージ管理には `npm` を推奨します：
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 3. 環境変数の設定
@@ -104,7 +100,7 @@ npm install
 `.env.local.example` を `.env.local` にコピーし、Supabase の構成情報を入力します：
 
 ```bash
-cp .env.local.example .env.local
+test -e .env.local || cp .env.local.example .env.local
 ```
 
 ### 4. 開発サーバーの起動
@@ -113,7 +109,7 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-これで、`http://localhost:3000` にアクセスしてプロジェクトをプレビューできます。
+クラシック版を [localhost:3000](http://localhost:3000) で開きます。別のターミナルで `npm run reader:dev` を実行すると [localhost:4321](http://localhost:4321) で閲覧サイトを確認できます。公開済みの記事が 1 件以上必要です。ローカルでの試用と本番設定は[運用手順](docs/reader.md)をご覧ください。
 
 ## 🧭 プロジェクト構成 (Architecture)
 
@@ -127,6 +123,10 @@ npm run typecheck
 npm test
 npm run build
 npm run test:e2e
+npm run studio:check
+npm run reader:build
+npm run reader:verify
+npm run reader:check
 ```
 
 ユニットテストには Vitest、E2E テストには Playwright を使用します。実行前にテスト環境で必要なサービスを設定してください。

@@ -27,7 +27,7 @@
 
 正文里的站外 HTTP(S) 链接在正常点击、中键或键盘激活时显示目标域名。读者确认后在新标签页打开，也可以取消或按 Esc 留在原处。无 JavaScript 时显示静态提醒，保留原链接。提醒显示的是链接的初始域名，无法验证后续跳转目标。
 
-顶部导航为「文章、碎片、相册、友人、留言簿、更多」。标签从文章归档进入。「更多」中，手写签名指向预定主站 `suzijay.com`，图床默认指向 `NEXT_PUBLIC_IMGBED_ORIGIN`，状态监控默认指向 `status.lunalbl.com`。管理员可以在「站点设置」里修改这三个项目链接。图床域名迁移和图片上传配置独立维护。碎片、相册和友人共用一份内容，在三种语言的页面按相同顺序显示。留言簿是独立的全站讨论区。
+顶部导航为「文章、碎片、相册、友人、留言簿、更多」。标签从文章归档进入。「更多」中，手写签名指向主站 `suzijay.com`，图床默认指向 `NEXT_PUBLIC_IMGBED_ORIGIN`，状态监控默认指向 `status.lunalbl.com`。管理员可以在「站点设置」里修改这三个项目链接。图床域名迁移和图片上传配置独立维护。碎片、相册和友人共用一份内容，在三种语言的页面按相同顺序显示。留言簿是独立的全站讨论区。
 
 首页只列最近 5 篇公开文章。读者可以通过 [文章归档](http://localhost:4321/post/) 按年份浏览全部文章，通过 [标签](http://localhost:4321/tag/) 进入分类，或按 Ctrl / ⌘ + K 打开 [搜索](http://localhost:4321/search/)。首次输入关键词时才下载全文索引。命中正文时显示相关段落并高亮关键词。搜索和年份可以组合，刷新或切换语言会保留这两个条件。404 页提供回到首页、查看归档和搜索的入口。页脚的「经典版」在文章页保留相同的文章编号。
 
@@ -174,12 +174,13 @@ npm run reader:preview
 
 1. **保留现站。** 在 Vercel 保持现有 Next.js 项目和 Supabase，先保留旧域名绑定、部署版本和可恢复的内容及附件备份。在旧域名下完成未同步草稿的保存或导出，浏览器本地草稿不会随域名自动迁移。确认经典版新地址和 HTTPS 可用后，再改登录配置。
 2. **核对登录。** 在 [Supabase URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls) 中核对 Site URL 和 Redirect URLs。正式站点的回调路径为 `https://classic.suzijay.com/auth/callback`，本地为 `http://localhost:3000/auth/callback`，需要验证带 `next` 参数的登录和邮件链接。GitHub OAuth App 的 Authorization callback URL 使用 [Supabase 提供的回调地址](https://supabase.com/docs/guides/auth/social-login/auth-github)。新版沿用站内评论，GitHub 和邮箱是两种登录入口，无需 Giscus。
-3. **部署阅读站。** 在 EdgeOne Makers（Pages）中导入同一 Git 仓库，项目根目录选仓库根目录，使用静态站构建。安装命令为 `npm ci`，保留开发依赖。构建命令为 `npm run reader:build`，输出目录为 `reader/dist`。可在构建命令后追加 `&& npm run reader:verify`，校验失败时停止发布。核对运行时满足 Node.js >= 22.22.0。只上传静态产物，勿把仓库根目录或 `reader/.cache/` 设为输出目录。
-4. **绑定独立域名。** 先确认 ICP 备案状态。按 [EdgeOne 区域说明](https://pages.edgeone.ai/zh/document/domain-overview)，含中国大陆节点的区域需要完成备案。未备案先选全球可用区（不含中国大陆），绑定自定义域名。按两个平台实际给出的 DNS 记录分别配置 `blog` 与 `classic`，核对证书和路由，保留 Lunar 的根域名配置。
-5. **连通两站。** 在 Next.js 填入正式 `NEXT_PUBLIC_READER_URL` 后重新部署。它控制新版入口、已发布文章的规范链接、互动面板允许嵌入的源和阅读计数来源。检查两版同一篇文章的互跳和分享二维码。用 [EdgeOne 部署钩子](https://pages.edgeone.ai/zh/document/create-deploys) 关联正式分支，将生成的私密 URL 配到 Next.js 正式环境并重新部署。
-6. **再切旧链接。** 新版验收后，在旧域名仍受控期间为原来的文章路径设置跳转，保留公开编号、旧别名和查询参数。逐个检查 `lunalbl.com` 和 `www.lunalbl.com`。计划不再续费，域名到期后无法保证跳转或图片继续可用。到期前更新 Lunar 的写作入口、文章内链和外部分发地址，并移除过期域名的登录回调授权。
+3. **部署阅读站。** 在 [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) 选择现有 `ZiYan416/Blog` 仓库、生产分支 `master`。从仓库根目录安装依赖，保留开发依赖，使用 Node.js 22.22.0 或更高版本。按[环境变量表](#环境变量)配置 Astro 对应的地址、公开读取配置和开关。构建命令为 `npm run reader:build && npm run reader:verify`，输出目录为 `reader/dist`。只发布校验通过的静态产物。
+4. **绑定独立域名。** 在 Pages 项目中先[添加自定义域名](https://developers.cloudflare.com/pages/configuration/custom-domains/) `blog.suzijay.com`，在现有 Vercel 博客项目中添加 `classic.suzijay.com`。在 DNS 服务商按两个项目给出的目标分别添加 `blog` 和 `classic` 的 CNAME。保持 Lunar 根域、`www`、预览与图床记录不变，检查两个新地址的证书及路由。
+5. **连通两站。** 在 Vercel 生产环境填入正式 `NEXT_PUBLIC_READER_URL`。它控制新版入口、已发布文章的规范链接、互动面板允许嵌入的源和阅读计数来源。为 Pages 的 `master` 分支配置[部署钩子](https://developers.cloudflare.com/pages/configuration/deploy-hooks/)，将私密地址保存在 Vercel 生产环境的 `READER_DEPLOY_HOOK_URL`，重新部署 Next.js。核对同篇互跳、互动面板和分享二维码。
+6. **保留旧链接。** 保留原有 `lunalbl.com` 和 `www.lunalbl.com` 的入口，验证旧文章编号、别名及查询参数。以后如需迁移旧域名，先评估图片地址、文章内链和登录回调。
 
-[EdgeOne 免费版](https://pages.edgeone.ai/zh/document/billing-plan-comparison)有构建和资源额度，不提供 SLA。[Vercel 没有中国大陆节点](https://vercel.com/docs/regions#access-from-mainland-china)。先在现有免费额度内验证阅读体验，实测不达标再评估备案或付费资源。
+使用现有免费额度，关注 [Pages 构建及资源上限](https://developers.cloudflare.com/pages/platform/limits/)。大陆网络的阅读体验需分别在宽带和移动网络实测。
+
 
 ## 发布、撤稿与回退
 
