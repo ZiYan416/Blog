@@ -1,5 +1,27 @@
 import { expect, test } from "@playwright/test"
 
+test("sign-in stays disabled until its scripts load", async ({ page }) => {
+  let resume!: () => void
+  const waiting = new Promise<void>(resolve => { resume = resolve })
+  await page.route("**/_next/static/**/*.js*", async route => {
+    await waiting
+    await route.continue()
+  })
+  const email = page.getByLabel("邮箱", { exact: true })
+  const submit = page.getByRole("button", { name: "登录", exact: true })
+  try {
+    await page.goto("/dashboard", { waitUntil: "commit" })
+    await expect(page.locator("form")).toHaveAttribute("method", "post")
+    await expect(email).toBeDisabled()
+    await expect(submit).toBeDisabled()
+    await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeDisabled()
+  } finally {
+    resume()
+  }
+  await expect(email).toBeEnabled({ timeout: 15000 })
+  await expect(submit).toBeEnabled()
+})
+
 test("a cancelled studio login returns to the same domain and the original section", async ({ page, baseURL }) => {
   await page.goto("/auth/callback?error=access_denied&next=%2Fdashboard%2Fstats%3Fpost%3D100024")
   const login = new URL(page.url())
