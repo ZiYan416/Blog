@@ -8,6 +8,12 @@ export function readerOrigin(value: string): string {
   return url.origin
 }
 
+// An Astro dev server alone cannot serve the Next.js dashboard.
+export function studioHref(path: string): string {
+  const url = readerUrl(path)
+  return url?.startsWith("https://") ? url : path
+}
+
 export function readerUrl(path: string): string | null {
   const configured = process.env.NEXT_PUBLIC_READER_URL?.trim()
   const base = configured || (process.env.NODE_ENV === "production" ? null : "http://localhost:4321")

@@ -2,9 +2,35 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/lib/types'
 import { getLoginRedirect } from '@/lib/admin-data'
-import { isStudioPath } from '@/lib/auth'
+import { getSafeRedirectPath, isStudioPath } from '@/lib/auth'
+import { readerOrigin, studioHref } from '@/lib/reader-url'
+
+function classicStudioRedirect(request: NextRequest) {
+  // The Pages Worker reaches the same Next.js origin. This marker only prevents
+  // a redirect loop. The session and admin checks below still apply.
+  if ((request.method !== 'GET' && request.method !== 'HEAD') ||
+    request.headers.get('x-suzijay-studio') === '1') return null
+
+  const { pathname, searchParams, search, origin } = request.nextUrl
+  const path = pathname === '/' ? getSafeRedirectPath(searchParams.get('next'), '/') : pathname + search
+  if (!isStudioPath(path) && pathname !== '/auth/login') return null
+
+  const classic = process.env.READER_CLASSIC_ORIGIN?.trim()
+  if (!classic || ![readerOrigin(classic), 'https://www.lunalbl.com', 'https://lunalbl.com'].includes(origin)) return null
+
+  const target = new URL(studioHref(path), origin)
+  if (target.origin === origin) return null
+  if (target.pathname === '/admin' || target.pathname === '/admin/') target.pathname = '/dashboard'
+  target.searchParams.delete('_rsc')
+  const response = NextResponse.redirect(target)
+  response.headers.set('Cache-Control', 'private, no-store')
+  return response
+}
 
 export async function proxy(request: NextRequest) {
+  const destination = classicStudioRedirect(request)
+  if (destination) return destination
+
   let response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -68,6 +94,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    { source: '/', has: [{ type: 'query', key: 'next' }] },
     '/auth/:path*',
     '/dashboard/:path*',
     '/profile/:path*',

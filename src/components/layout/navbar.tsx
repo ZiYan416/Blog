@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { studioHref } from "@/lib/reader-url";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { Plus, User, Search, Settings, LayoutDashboard, FileText, Menu, ChevronUp, ChevronDown } from "lucide-react";
@@ -159,7 +160,7 @@ export function Navbar({ user: initialUser }: { user?: SupabaseUser | null }) {
                         {isAdmin && (
                           <>
                             <Link
-                              href="/dashboard"
+                              href={studioHref("/dashboard")}
                               onClick={() => setIsSheetOpen(false)}
                               className="px-4 py-3 text-sm font-medium text-neutral-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-all flex items-center gap-3"
                             >
@@ -167,7 +168,7 @@ export function Navbar({ user: initialUser }: { user?: SupabaseUser | null }) {
                                管理面板
                             </Link>
                             <Link
-                              href="/admin/posts/new"
+                              href={studioHref("/admin/posts/new")}
                               onClick={() => setIsSheetOpen(false)}
                               className="px-4 py-3 text-sm font-medium text-neutral-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-all flex items-center gap-3"
                             >
@@ -175,7 +176,7 @@ export function Navbar({ user: initialUser }: { user?: SupabaseUser | null }) {
                                写文章
                             </Link>
                             <Link
-                              href="/post"
+                              href={studioHref("/dashboard/posts")}
                               onClick={() => setIsSheetOpen(false)}
                               className="px-4 py-3 text-sm font-medium text-neutral-500 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-all flex items-center gap-3"
                             >
@@ -292,19 +293,19 @@ export function Navbar({ user: initialUser }: { user?: SupabaseUser | null }) {
                 {isAdmin && (
                   <>
                     <DropdownMenuItem asChild>
-                      <Link href="/dashboard" className="flex items-center w-full">
+                      <Link href={studioHref("/dashboard")} className="flex items-center w-full">
                         <LayoutDashboard className="w-4 h-4 mr-2" />
                         管理面板
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/admin/posts/new" className="flex items-center w-full">
+                      <Link href={studioHref("/admin/posts/new")} className="flex items-center w-full">
                         <Plus className="w-4 h-4 mr-2" />
                         写文章
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link href="/post" className="flex items-center w-full">
+                      <Link href={studioHref("/dashboard/posts")} className="flex items-center w-full">
                         <FileText className="w-4 h-4 mr-2" />
                         管理文章
                       </Link>
@@ -344,7 +345,7 @@ export function Navbar({ user: initialUser }: { user?: SupabaseUser | null }) {
 
           {isAdmin && (
             <Button asChild className="hidden sm:flex rounded-full px-6 bg-black dark:bg-white text-white dark:text-black hover:opacity-90 transition-all">
-              <Link href="/admin/posts/new">
+              <Link href={studioHref("/admin/posts/new")}>
                 <Plus className="w-4 h-4 mr-1.5" />
                 发布
               </Link>
