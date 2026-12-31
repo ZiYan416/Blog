@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { studioHref } from "@/lib/reader-url";
 import { ArrowRight, FileText, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTagStyles } from "@/lib/tag-color";
@@ -84,7 +85,7 @@ async function FeaturedPostsSection() {
                  <FileText className="w-10 h-10 opacity-20" />
                  <p>暂无精选文章</p>
                  <Button asChild variant="outline" className="rounded-full mt-2">
-                   <Link href="/admin/posts/new">发布第一篇文章</Link>
+                   <Link href={studioHref("/admin/posts/new")}>发布第一篇文章</Link>
                  </Button>
                </div>
             </div>
