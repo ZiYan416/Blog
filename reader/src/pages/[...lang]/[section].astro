@@ -21,7 +21,7 @@ const samples = { notes:t.sampleNotes, gallery:t.sampleAlbums, friends:t.sampleS
 const populated = section === 'guestbook' ? config.enabled : collections[section].length > 0
 const showPhotos = section === 'gallery' || (section === 'notes' && collections.notes.some(note => note.images.length))
 ---
-<Shell locale={locale} title={t[section]+' · Suzi Jay'} description={t[`${section}Lead`]} path={path}
+<Shell locale={locale} title={t[section]} description={t[`${section}Lead`]} path={path}
   classicPath="/" noindex={config.preview || !populated}>
   <Directory title={t[section]} icon={section}><p>{t[`${section}Lead`]}</p></Directory>
   {!config.studio && config.preview && <p class="sample" data-sample>{samples[section]}</p>}

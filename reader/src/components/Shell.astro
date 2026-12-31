@@ -16,7 +16,8 @@ interface Props {
 }
 const { locale='zh', path='/', classicPath=path, article, cover, noindex } = Astro.props
 const t = text[locale]
-const { title='Suzi Jay · '+t.writing, description=t.description } = Astro.props
+const { description=t.description } = Astro.props
+const title = Astro.props.title ? Astro.props.title+' · '+t.blogTitle : t.blogTitle
 const fallback = article !== undefined && !hasVersion(locale, article)
 const canonical = config.site + localPath(fallback ? 'zh' : locale, path)
 const alternatives = locales.filter(code => article === undefined || hasVersion(code,article))

@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/lib/types'
+import { getLoginRedirect } from '@/lib/admin-data'
+import { isStudioPath } from '@/lib/auth'
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
@@ -33,12 +35,11 @@ export async function proxy(request: NextRequest) {
   )
 
   const isAuth = request.nextUrl.pathname.startsWith('/auth')
-  const isDashboard = request.nextUrl.pathname.startsWith('/dashboard')
+  const isStudio = isStudioPath(request.nextUrl.pathname)
   const isProfile = request.nextUrl.pathname.startsWith('/profile')
-  const isAdmin = request.nextUrl.pathname.startsWith('/admin')
   const isRegisterPage = request.nextUrl.pathname.startsWith('/register')
 
-  if (isAuth || isDashboard || isProfile || isAdmin || isRegisterPage) {
+  if (isAuth || isStudio || isProfile || isRegisterPage) {
     let user = null
     try {
       const { data } = await supabase.auth.getUser()
@@ -48,14 +49,10 @@ export async function proxy(request: NextRequest) {
       // 视为未登录状态，后续逻辑会处理重定向
     }
 
-    // 1. 未登录用户访问受保护页面 -> 重定向到首页
-    if (!user && (isDashboard || isProfile || isAdmin)) {
-      const url = request.nextUrl.clone()
-      const next = `${request.nextUrl.pathname}${request.nextUrl.search}`
-      url.pathname = '/'
-      url.search = ''
-      url.searchParams.set('next', next)
-      return NextResponse.redirect(url)
+    if (!user && (isStudio || isProfile)) {
+      const next = request.nextUrl.clone()
+      next.searchParams.delete('_rsc')
+      return NextResponse.redirect(new URL(getLoginRedirect(next.pathname + next.search), request.url))
     }
 
     // 2. 已登录用户访问注册页 -> 重定向到控制台

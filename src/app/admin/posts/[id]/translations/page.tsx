@@ -21,7 +21,7 @@ export default async function TranslationsPage({ params }: { params: Promise<{ i
     initial = await getTranslationState(supabase, id)
   } catch (error) {
     if (error instanceof AccessError) {
-      redirect(error.status === 401 ? getLoginRedirect(`/admin/posts/${id}/translations`) : "/")
+      redirect(getLoginRedirect(`/admin/posts/${id}/translations`))
     }
     if (error instanceof TranslationStorageError) {
       return (

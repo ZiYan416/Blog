@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/ui/logo";
 
-export function ResetPasswordClient() {
+export function ResetPasswordClient({ destination }: { destination: string }) {
   const router = useRouter();
   const supabase = createClient();
   const { toast } = useToast();
@@ -44,7 +44,7 @@ export function ResetPasswordClient() {
         description: "请使用新密码继续访问您的账号。",
       });
 
-      router.replace("/profile");
+      router.replace(destination);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "密码更新失败，请重试");

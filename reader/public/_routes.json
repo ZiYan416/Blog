@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "include": [
+    "/dashboard", "/dashboard/*", "/admin", "/admin/*",
+    "/auth/login", "/auth/callback", "/auth/success", "/auth/reset-password",
+    "/api/posts", "/api/posts/*", "/api/upload-image",
+    "/api/admin/comments/*", "/api/admin/analytics",
+    "/_next/static/*", "/_next/image",
+    "/fonts/studio-latin.woff2", "/fonts/studio-wenkai.woff2",
+    "/icon.svg", "/apple-icon.png"
+  ],
+  "exclude": []
+}

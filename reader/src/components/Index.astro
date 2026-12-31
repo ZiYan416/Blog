@@ -18,7 +18,7 @@ const groups = years.map(year => ({
   posts: visible.filter(p => date(p.created_at).startsWith(year)),
 })).filter(group => group.posts.length)
 ---
-<Shell locale={locale} title={title+' · Suzi Jay'} path={path} classicPath={tag ? path : '/post'}>
+<Shell locale={locale} {title} path={path} classicPath={tag ? path : '/post'}>
   <Directory title={title} count={countLabel(locale,visible.length)} icon={tag ? 'tags' : 'posts'}>
     <div class="directory-links">
       {!tag && !history && <a href={localPath(locale,'/archive/')}>

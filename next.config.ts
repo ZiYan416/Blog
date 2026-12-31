@@ -6,10 +6,12 @@ import {
 } from "./src/lib/image-hosts";
 
 const supabaseHostname = getSupabaseHostname();
+const reader = readerUrl("/");
 
 const nextConfig: NextConfig = {
+  // The studio keeps the reader's Origin when Pages forwards a Server Action.
+  experimental: reader ? { serverActions: { allowedOrigins: [new URL(reader).host] } } : {},
   async headers() {
-    const reader = readerUrl("/");
     return [
       {
         source: "/interact/:path*",

@@ -13,7 +13,7 @@ const counts = tags.map(tag => ({
   ...tag, count: posts.filter(p => p.tags.some(t => t.slug === tag.slug)).length,
 })).sort((a, b) => b.count - a.count)
 ---
-<Shell locale={locale} title={t.tags+' · Suzi Jay'} path="/tag/" classicPath="/tag">
+<Shell locale={locale} title={t.tags} path="/tag/" classicPath="/tag">
   <Directory title={t.tags} icon="tags" count={String(counts.length)}>
     <div class="directory-links"><a href={localPath(locale,'/post/')}>← {t.all}</a></div>
   </Directory>

@@ -5,10 +5,10 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   ArrowUpRight, BookOpen, ChartNoAxesCombined, Compass, Images, Inbox,
-  Link2, Menu, MessagesSquare, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings2, StickyNote, Sun, X,
+  Link2, Menu, MessagesSquare, NotebookPen, PanelLeftClose, PanelLeftOpen, Settings2, StickyNote, X,
 } from "lucide-react"
 import { Logo } from "@/components/ui/logo"
-import { THEME_STORAGE_KEY } from "@/features/settings/theme-init"
+import { StudioThemeToggle } from "./studio-theme-toggle"
 import "./studio.css"
 
 const navigation = [
@@ -26,13 +26,6 @@ const navigation = [
     ["/dashboard/stats", "访问统计", ChartNoAxesCombined],
   ],
 ] as const
-
-function toggleTheme() {
-  const root = document.documentElement
-  const dark = root.classList.toggle("dark")
-  root.style.colorScheme = dark ? "dark" : "light"
-  localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light")
-}
 
 export function StudioShell({ children, reader, reviews = false, signOut }: {
   children: React.ReactNode
@@ -96,9 +89,7 @@ export function StudioShell({ children, reader, reviews = false, signOut }: {
             {reader && <a href={new URL(destinations[current] ?? "/", reader).href} target="_blank" rel="noopener noreferrer">
               打开阅读站 <ArrowUpRight size={16} aria-hidden="true" /></a>}
             {signOut}
-            <button type="button" onClick={toggleTheme} aria-label="切换日夜模式">
-              <Sun className="hidden dark:block" size={19} /><Moon className="dark:hidden" size={19} />
-            </button>
+            <StudioThemeToggle />
           </header>
           <main className="studio-content">{children}</main>
         </div>
