@@ -4,14 +4,22 @@ import { readFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { render } from '../.cache/runtime/server/entry.mjs'
 import { fixture } from '../tests/live-fixture.mjs'
+import { renderMarkdown } from '../src/lib/markdown.ts'
 
-const browser = await chromium.launch({ channel: existsSync(chromium.executablePath()) ? undefined : 'chrome' })
 const data = fixture()
 data.posts[0].cover = { src: '/moon.webp', thumbnail: '/_media/thumb/unavailable' }
+const comparison = await renderMarkdown([
+  '| 版本 | 振动 | 读取数据 | 测试结果 |',
+  '| --- | --- | --- | --- |',
+  '| A | 有 | 无 | 已验证 |',
+].join('\n'), new Map(), async src => ({ src }))
+data.posts[0].html += comparison.html
 const { site, classic } = data.config
 const types = { js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webp: 'image/webp', png: 'image/png' }
+const browser = await chromium.launch({ channel: existsSync(chromium.executablePath()) ? undefined : 'chrome' })
 try {
-  for (const mobile of [false, true]) {
+  for (const mode of ['桌面', '手机', '手机无原生转场']) {
+    const mobile = mode !== '桌面'
     const context = await browser.newContext({
       viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
       isMobile: mobile, hasTouch: mobile, locale: 'zh-CN',
@@ -55,7 +63,7 @@ try {
       localStorage.setItem('suzi:theme', 'night')
       window.loads = 0
       document.addEventListener('astro:page-load', () => { window.loads++ })
-    }, mobile)
+    }, mode === '手机无原生转场')
     await page.goto(site + '/post/')
     await page.waitForFunction(() => window.loads === 1)
     await expect(page.locator('.entry-cover')).toHaveCount(0)
@@ -66,12 +74,22 @@ try {
       const left = brand.getBoundingClientRect().x
       const height = mast.getBoundingClientRect().height
       window.mastFailures = new Set()
+      const initialWidth = innerWidth
+      const measureWidth = () => {
+        const root = document.documentElement
+        if (root.scrollWidth > root.clientWidth + 1 || innerWidth !== initialWidth) {
+          window.mastFailures.add(location.pathname + ' overflow ' + root.scrollWidth + '/' + root.clientWidth)
+        }
+      }
+      // Check before page scripts run. A wider layout can cancel a native transition
+      // even when it only lasts until the first animation frame.
+      document.addEventListener('astro:after-swap', measureWidth)
       const monitor = () => {
         const box = mast.getBoundingClientRect()
         if (!mast.isConnected || mast !== document.querySelector('.mast')) window.mastFailures.add('replaced')
         if (Math.abs(brand.getBoundingClientRect().x - left) > 0.5 || box.y !== 0 || box.height !== height) window.mastFailures.add('shift')
         if (document.documentElement.dataset.theme !== 'night') window.mastFailures.add('theme')
-        if (document.body.scrollWidth > innerWidth) window.mastFailures.add('overflow')
+        measureWidth()
         window.mastFrame = requestAnimationFrame(monitor)
       }
       monitor()
@@ -106,6 +124,11 @@ try {
     await page.locator('.entries a').first().click()
     await swapped('/post/100001')
     await expect(page.locator('.story-cover')).toHaveCount(0)
+    if (mobile) {
+      const table = page.locator('#content .table-scroll')
+      await expect(table).toHaveCount(1)
+      assert(await table.evaluate(el => el.scrollWidth > el.clientWidth))
+    }
     await expect(page.locator('#content .code-bar')).toHaveCount(1)
     await page.locator('#content a').first().click()
     await expect(page.locator('#outbound-notice')).toBeVisible()
@@ -138,7 +161,7 @@ try {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'day')
     await expect(page.locator('#q')).toBeVisible()
     assert.deepEqual(errors, [])
-    console.log(mobile ? '手机布局' : '桌面布局', loads, '次页面呈现，顶栏未替换、位移或变色，历史导航、搜索、图集、外链与计数通过')
+    console.log(mode, loads, '次页面呈现，顶栏未替换、位移或变色，宽表、历史导航、搜索、图集、外链与计数通过')
     await context.close()
   }
 } finally {

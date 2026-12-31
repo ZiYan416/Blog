@@ -82,6 +82,8 @@
 #content img{max-width:100%;width:auto;height:auto;max-height:78svh;margin:1.5em auto;cursor:zoom-in;object-fit:contain;border-radius:clamp(7px,1vw,12px);outline:1px solid color-mix(in srgb,var(--ink) 14%,transparent);outline-offset:-1px}
 #content table{border-collapse:collapse;width:100%;font-size:.9em;line-height:1.6}
 #content .table-scroll{overflow:auto;margin:1.5em 0}
+/* Earlier offline snapshots contain unwrapped tables. */
+#content table:not(.table-scroll > table){display:block;overflow-x:auto}
 #content :is(td,th){text-align:left;padding:11px 14px;border:1px solid var(--line);min-width:6.5em;word-break:normal}
 #content th{background:var(--surface);color:var(--ink);font-weight:500}
 #content code{font-family:var(--mini);font-size:.8em;background:var(--surface);padding:.14em .32em;border-radius:4px;color:var(--ink)}
