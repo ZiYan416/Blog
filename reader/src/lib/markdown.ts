@@ -55,9 +55,16 @@ export async function renderMarkdown(
   const images: Element[] = []
   const links = new Map<Element, string>()
   function collect(parent: Root | Element) {
-    for (const node of parent.children) {
+    for (const [index, node] of parent.children.entries()) {
       if (node.type !== 'element') continue
       const tag = node.tagName
+      // A wide table must be contained before the browser captures the new page.
+      if (tag === 'table') {
+        parent.children[index] = {
+          type: 'element', tagName: 'div', children: [node],
+          properties: { className: ['table-scroll'], tabIndex: 0 },
+        }
+      }
       if (tag === 't') {
         node.tagName = 'span'
         node.children.unshift({ type: 'text', value: '<T>' })
