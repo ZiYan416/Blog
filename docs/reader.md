@@ -14,7 +14,7 @@
 
 从阅读站页脚的钢笔图标进入[管理台](https://blog.suzijay.com/dashboard)。第一次进入新域名需要用已有站长账号登录。打开文章修改、栏目管理或统计的链接时，登录后回到原页面。留言账号没有管理权限，可以点「切换账号」。经典版的读者登录与站长登录各用自己的浏览器会话。经典版和旧域名上的后台书签会跳到新版对应页面，保留栏目、文章编号和筛选参数。经典版正文和读者资料地址不变。
 
-正式环境由 [Pages 路由](../reader/public/_routes.json) 将后台、登录、管理接口和所需资源交给 [Pages Worker](../reader/public/_worker.js)。它只在配置的阅读站源地址上转发给 Vercel，保留浏览器的原始来源。Next.js 和 Supabase 仍检查登录状态与管理权限。首页、文章、搜索和图片由 Pages 静态提供。单独运行 Astro 预览不会执行 Worker，本地请用表中的 Next.js 地址访问管理台。
+正式环境由 [Pages 路由](../reader/public/_routes.json) 将后台、登录、管理接口和所需资源交给 [Pages Worker](../reader/public/_worker.js)。它只在配置的阅读站源地址上转发给 Vercel，保留浏览器的原始来源。仅在 Pages 构建命令设置的环境变量不会自动传入函数，`reader:verify` 会验证没有运行时变量的正式域名和预览地址。Next.js 和 Supabase 仍检查登录状态与管理权限。首页、文章、搜索和图片由 Pages 静态提供。单独运行 Astro 预览不会执行 Worker，本地请用表中的 Next.js 地址访问管理台。
 
 ## 归档和恢复
 
@@ -146,8 +146,8 @@ npm run reader:preview
 | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY` | 两站 | 填项目地址和公开匿名密钥 | 两站指向同一内容库 |
 | `NEXT_PUBLIC_SITE_URL` | Next.js | `http://localhost:3000` | 未指定 `READER_CLASSIC_ORIGIN` 时沿用原站地址 |
 | `NEXT_PUBLIC_READER_URL` | Next.js | 开发模式默认 `http://localhost:4321` | 新版就绪后填 `https://blog.suzijay.com` |
-| `READER_SITE_ORIGIN` | Astro 构建和 Pages Worker | 默认 `http://localhost:4321` | `https://blog.suzijay.com` |
-| `READER_CLASSIC_ORIGIN` | Next.js 服务端、Astro 构建和 Pages Worker | 阅读站默认 `http://localhost:3000` | 两站均填 `https://classic.suzijay.com`，用于经典版元数据、站点地图和互动入口 |
+| `READER_SITE_ORIGIN` | Astro 构建 | 默认 `http://localhost:4321` | `https://blog.suzijay.com` |
+| `READER_CLASSIC_ORIGIN` | Next.js 服务端和 Astro 构建 | 阅读站默认 `http://localhost:3000` | 两站均填 `https://classic.suzijay.com`，用于经典版元数据、站点地图和互动入口 |
 | `READER_RECORD_VIEWS` | Next.js 服务端和 Astro 构建 | 默认 `false` | 统计迁移完成后按需在两边设为 `true` |
 | `READER_SECTIONS_ENABLED` | Next.js 服务端和 Astro 构建 | 默认 `false` | 栏目和站点设置两项迁移完成后，两边同步设为 `true` |
 | `READER_TRANSLATIONS_ENABLED` | Next.js 服务端和 Astro 构建 | 默认 `false` | 译文迁移完成后两边同步设为 `true` |
@@ -184,7 +184,7 @@ npm run reader:preview
 
 1. **保留现站。** 在 Vercel 保持现有 Next.js 项目和 Supabase，先保留旧域名绑定、部署版本和可恢复的内容及附件备份。在旧域名下完成未同步草稿的保存或导出，浏览器本地草稿不会随域名自动迁移。确认经典版新地址和 HTTPS 可用后，再改登录配置。
 2. **核对登录。** 在 [Supabase URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls) 中核对 Site URL 和 Redirect URLs。为站长登录添加 `https://blog.suzijay.com/auth/callback` 和 `https://blog.suzijay.com/auth/callback?next=**`，保留 `https://classic.suzijay.com/auth/callback`、既有参数规则和旧域名回调。开发环境使用 `http://localhost:3000/auth/callback`。核对登录和重置邮件返回的域名及目标路径。GitHub OAuth App 的 Authorization callback URL 使用 [Supabase 提供的回调地址](https://supabase.com/docs/guides/auth/social-login/auth-github)。新版沿用站内评论，GitHub 和邮箱是两种登录入口，无需 Giscus。
-3. **部署阅读站。** 在 [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) 选择现有 `ZiYan416/Blog` 仓库、生产分支 `master`。从仓库根目录安装依赖，保留开发依赖，使用 Node.js 22.22.0 或更高版本。按[环境变量表](#环境变量)配置 Astro 对应的地址、公开读取配置和开关。构建命令为 `npm run reader:build && npm run reader:verify`，输出目录为 `reader/dist`。在输出目录中保留 [Worker](https://developers.cloudflare.com/pages/functions/advanced-mode/) 和 [路由清单](https://developers.cloudflare.com/pages/functions/routing/)，确认运行时能读取两个站点的源地址。
+3. **部署阅读站。** 在 [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) 选择现有 `ZiYan416/Blog` 仓库、生产分支 `master`。从仓库根目录安装依赖，保留开发依赖，使用 Node.js 22.22.0 或更高版本。按[环境变量表](#环境变量)配置 Astro 对应的地址、公开读取配置和开关。构建命令为 `npm run reader:build && npm run reader:verify`，输出目录为 `reader/dist`。在输出目录中保留 [Worker](https://developers.cloudflare.com/pages/functions/advanced-mode/) 和 [路由清单](https://developers.cloudflare.com/pages/functions/routing/)，构建会将校验过的两个公开源地址写入 Worker，部署时不用再添加同名运行时变量。若本地用 Wrangler 覆盖这两个地址，需同时指向本地实例。
 4. **绑定独立域名。** 在 Pages 项目中先[添加自定义域名](https://developers.cloudflare.com/pages/configuration/custom-domains/) `blog.suzijay.com`，在现有 Vercel 博客项目中添加 `classic.suzijay.com`。在 DNS 服务商按两个项目给出的目标分别添加 `blog` 和 `classic` 的 CNAME。保持 Lunar 根域、`www`、预览与图床记录不变，检查两个新地址的证书及路由。
 5. **连通两站。** 在 Vercel 生产环境填写与 Pages 相同的 `READER_CLASSIC_ORIGIN`，再将 `NEXT_PUBLIC_READER_URL` 设为阅读站地址。后者控制正式管理台入口、[Server Actions 允许的来源](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions)、已发布文章的规范链接、互动面板允许嵌入的源和阅读计数来源。为 Pages 的 `master` 分支配置[部署钩子](https://developers.cloudflare.com/pages/configuration/deploy-hooks/)，将私密地址保存在 Vercel 生产环境的 `READER_DEPLOY_HOOK_URL`，重新部署 Next.js。核对同篇互跳、互动面板和分享二维码。
 6. **保留旧链接。** 保留原有 `lunalbl.com` 和 `www.lunalbl.com` 的入口，验证旧文章编号、别名及查询参数。以后如需迁移旧域名，先评估图片地址、文章内链和登录回调。

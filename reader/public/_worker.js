@@ -1,12 +1,14 @@
 // Pages invokes this Worker only for the studio paths in _routes.json.
 // Public reading, search and article assets stay on the static delivery path.
+const origins = /* BUILD_ORIGINS */ {}
 const studio = {
   async fetch(request, env) {
     const url = new URL(request.url)
-    if (!env.READER_SITE_ORIGIN || url.origin !== new URL(env.READER_SITE_ORIGIN).origin) {
+    const site = env.READER_SITE_ORIGIN || origins.site
+    if (!site || url.origin !== new URL(site).origin) {
       return env.ASSETS.fetch(request)
     }
-    const upstream = new URL(env.READER_CLASSIC_ORIGIN)
+    const upstream = new URL(env.READER_CLASSIC_ORIGIN || origins.classic)
     if (upstream.origin === url.origin) return new Response('Invalid studio origin', { status: 503 })
     upstream.pathname = url.pathname
     upstream.search = url.search

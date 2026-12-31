@@ -8,10 +8,16 @@ const { site, classic, views, search, searches, fonts, enabled, preview, setting
 const sections = JSON.parse(await readFile('.cache/sections.json', 'utf8'))
 const output = preview ? '.cache/demo' : 'dist'
 assert.equal(studio, '', '常规静态站不能连接本机演示管理台')
-for (const entry of ['_worker.js', '_routes.json']) {
-  assert.equal(await readFile(output + '/' + entry, 'utf8'), await readFile('public/' + entry, 'utf8'),
-    '阅读站未正确打包管理台路由 ' + entry)
-}
+assert.equal(await readFile(output + '/_routes.json', 'utf8'), await readFile('public/_routes.json', 'utf8'),
+  '阅读站未正确打包管理台路由')
+const workerSource = await readFile(output + '/_worker.js', 'utf8')
+const { default: worker } = await import('data:text/javascript;base64,' + Buffer.from(workerSource).toString('base64'))
+const assetsOnly = { ASSETS: { fetch: async () => new Response('static', { status: 404 }) } }
+const guarded = await worker.fetch(new Request(site + '/dashboard', { method: 'POST' }), assetsOnly)
+assert.equal(guarded.status, 403, '无运行时域名绑定时，后台请求也应经过管理台路由')
+assert.equal((await worker.fetch(new Request('https://preview.invalid/dashboard'), assetsOnly)).status, 404,
+  '预览地址不能转发到正式管理台')
+assert(workerSource.includes(JSON.stringify({ site, classic })), '管理台与静态站的源地址不一致')
 if (preview) assert(!enabled && ['localhost','127.0.0.1'].includes(new URL(site).hostname), '禁止发布栏目样例')
 const locales = [
   { lang: 'zh-CN', prefix: '', published: posts, index: search },
