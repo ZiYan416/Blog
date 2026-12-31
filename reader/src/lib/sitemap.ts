@@ -1,15 +1,12 @@
 import { postPath, type ReaderSite } from './site'
-import { locales, localPath, sections } from './i18n'
+import { locales, localPath } from './i18n'
+import { directoryPaths } from './discovery'
 
-export function sitemap({ collections, config, postsFor, tags, hasVersion }: ReaderSite) {
+export function sitemap(site: ReaderSite) {
+  const { config, postsFor, hasVersion } = site
+  const indexes = directoryPaths(site)
   const rows = locales.flatMap(locale => {
     const url = (path:string) => config.site + localPath(locale,path)
-    const indexes = ['/','/post/','/archive/','/tag/',...tags.map(t => '/tag/'+t.slug)]
-    if (config.enabled) {
-      for (const key of sections) {
-        if (key === 'guestbook' || collections[key].length) indexes.push('/'+key+'/')
-      }
-    }
     return [
       ...indexes.map(path => '<url><loc>' + url(path) + '</loc></url>'),
       ...postsFor(locale, 'all').filter(p => hasVersion(locale,p.public_id)).map(p =>

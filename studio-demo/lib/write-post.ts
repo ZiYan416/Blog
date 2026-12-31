@@ -4,6 +4,7 @@ import { resolve } from "node:path"
 import type { z } from "zod"
 import type { postPayloadSchema } from "@/lib/validation"
 import { generatePostSlug } from "@/server/slug"
+import { getPostExcerpt, manualExcerpt } from "@/features/posts/reading"
 import { renderMarkdown } from "../../reader/src/lib/markdown"
 import { commit, picture, publicDir, readStore, type DemoPost, type DemoStore } from "./store"
 
@@ -22,7 +23,8 @@ export async function writeLocalPost(
     id: old?.id ?? randomUUID(),
     public_id: old?.public_id ?? Math.max(100000, ...db.posts.map(item => item.public_id)) + 1,
     created_at: old?.created_at ?? now, updated_at: now, published: null,
-    snapshot: { title: input.title, content: input.content, coverImage: input.cover_image ?? "", tags: input.tags, slug },
+    snapshot: { title: input.title, content: input.content, excerpt: manualExcerpt(input.content, input.excerpt),
+      coverImage: input.cover_image ?? "", tags: input.tags, slug },
   }
   if (!input.published && (old?.published?.archived || old?.archivedOnWithdrawal)) post.archivedOnWithdrawal = true
   if (input.published) {
@@ -44,8 +46,8 @@ export async function writeLocalPost(
       post.published = {
         public_id: post.public_id, title: input.title, slug, tags, cover,
         archived: old?.published?.archived ?? old?.archivedOnWithdrawal ?? false,
-        featured: old?.published?.featured ?? false, created_at: post.created_at, updated_at: now,
-        excerpt: input.excerpt ?? body.text.slice(0, 150), ...body,
+        featured: old?.published?.featured ?? false, created_at: old?.published?.created_at ?? now, updated_at: now,
+        excerpt: input.excerpt || getPostExcerpt(input.content), ...body,
       }
     } catch (error) {
       return problem(error instanceof Error ? error.message : "无法渲染文章。")

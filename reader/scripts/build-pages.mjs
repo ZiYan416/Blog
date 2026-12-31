@@ -2,6 +2,7 @@ import { cp, lstat, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/pro
 import { resolve } from 'node:path'
 import subsetFont from 'subset-font'
 import { readerOrigin } from '../../src/lib/reader-url.ts'
+import { readerRobots } from '../../src/features/reader/crawlers.ts'
 
 const site = readerOrigin(process.env.READER_SITE_ORIGIN || 'http://localhost:4321')
 const classic = readerOrigin(process.env.READER_CLASSIC_ORIGIN || 'http://localhost:3000')
@@ -27,7 +28,7 @@ const worker = await readFile('public/_worker.js', 'utf8')
 const marker = '/* BUILD_ORIGINS */ {}'
 if (!worker.includes(marker)) throw new Error('缺少阅读站域名占位符')
 await writeFile(out + '/_worker.js', worker.replace(marker, () => JSON.stringify({ site, classic })))
-await writeFile(out + '/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /dashboard\nDisallow: /admin/\nDisallow: /auth/\nDisallow: /api/\nSitemap: ' + site + '/sitemap.xml\n')
+await writeFile(out + '/robots.txt', readerRobots(site))
 
 // Preload only the interface glyphs. A second, lazy font covers common CJK
 // headings without having to rebuild a font each time a title changes.

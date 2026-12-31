@@ -5,7 +5,8 @@ import { createFavicons } from './favicons.ts'
 import { renderMarkdown } from './markdown.ts'
 import { readSections } from './sections.ts'
 
-import { publishedRow, translatedRow } from '../../../src/features/reader/records'
+import { articleDates, publishedRow, translatedRow } from '../../../src/features/reader/records'
+import { getPostExcerpt } from '../../../src/features/posts/reading'
 import type { ReaderPost } from '../../../src/features/reader/publication'
 export type { ReaderPost } from '../../../src/features/reader/publication'
 
@@ -17,10 +18,10 @@ async function loadPublished() {
   const client = createPublicClient()
   const rows: (PublishedRow | TranslatedRow)[] = []
   const enabled = process.env.READER_TRANSLATIONS_ENABLED === 'true'
-  const columns = 'public_id, slug, title, content, excerpt, cover_image, published, featured, created_at, updated_at, post_tags(tag:tags(name, slug))'
+  const columns = 'public_id, slug, title, content, excerpt, cover_image, published, featured, created_at, published_at, updated_at, post_tags(tag:tags(name, slug))'
   // 同一次查询读取原稿及公开译文。未开启翻译时，旧数据库不需要任何新列或关系。
   const select = enabled
-    ? columns + ', translation_revision, post_translations(locale, source_revision, is_machine, title, excerpt, content)'
+    ? columns + ', translation_revision, post_translations(locale, source_revision, is_machine, title, excerpt, content, updated_at)'
     : columns
   const schema = enabled ? translatedRow.array() : publishedRow.array()
   let withArchives = true
@@ -30,7 +31,7 @@ async function loadPublished() {
       .from('posts')
       .select(withArchives ? select + ', archived' : select, { count: 'exact' })
       .eq('published', true)
-      .order('created_at', { ascending: false })
+      .order('published_at', { ascending: false, nullsFirst: false })
       .order('public_id', { ascending: false })
       .range(rows.length, rows.length + limit - 1)
     if (!rows.length && withArchives && error?.code === '42703' && /\barchived\b/i.test(error.message)) {
@@ -62,7 +63,7 @@ export async function getPosts(collectSource = false) {
   const posts: ReaderPost[] = []
   const translations: Record<TranslationLocale, ReaderPost[]> = { en: [], ja: [] }
 
-  async function render(row: PublishedRow, copy: Pick<PublishedRow, 'title' | 'excerpt' | 'content'>, cover: ReaderPost['cover']): Promise<ReaderPost> {
+  async function render(row: PublishedRow, copy: Pick<PublishedRow, 'title' | 'excerpt' | 'content' | 'updated_at'>, cover: ReaderPost['cover']): Promise<ReaderPost> {
     const body = await renderMarkdown(copy.content, paths, async src => {
       const image = await media.localize(src)
       if (collectSource) imagePaths.set(src, image.src)
@@ -72,10 +73,9 @@ export async function getPosts(collectSource = false) {
       public_id: row.public_id,
       title: copy.title,
       slug: row.slug,
-      excerpt: copy.excerpt ?? body.text.slice(0, 150),
+      excerpt: copy.excerpt?.trim() || getPostExcerpt(copy.content),
       cover,
-      created_at: row.created_at,
-      updated_at: row.updated_at,
+      ...articleDates(row, copy),
       featured: row.featured,
       archived: row.archived ?? false,
       tags: row.post_tags.map(({ tag }) => tag),

@@ -50,6 +50,15 @@ afterEach(() => {
 })
 
 describe("post autosave snapshot model", () => {
+  it("detects edits to the description alone and preserves them across local recovery", async () => {
+    const current = createRecord()
+    const snapshot = { ...current.snapshot, excerpt: "只改了摘要" }
+    expect(arePostAutosaveSnapshotsEqual(current.snapshot, snapshot)).toBe(false)
+    expect(arePostAutosaveSnapshotsEqual(current.snapshot, { ...snapshot, excerpt: "" })).toBe(true)
+    await savePostAutosave({ ...current, snapshot })
+    expect((await loadPostAutosave(current.scope))?.snapshot).toEqual(snapshot)
+  })
+
   it("normalizes text and makes tag ordering deterministic", () => {
     const snapshot = normalizePostAutosaveSnapshot({
       title: "  标题  ",

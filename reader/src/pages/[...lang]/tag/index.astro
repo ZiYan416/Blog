@@ -1,6 +1,7 @@
 ---
 import Shell from '../../../components/Shell.astro'
 import Directory from '../../../components/Directory.astro'
+import { directoryDescription } from '../../../lib/discovery'
 import '../../../styles/index.css'
 import { text, localPath, routes, tagName, countLabel, type Locale } from '../../../lib/i18n'
 export const getStaticPaths = routes
@@ -13,7 +14,7 @@ const counts = tags.map(tag => ({
   ...tag, count: posts.filter(p => p.tags.some(t => t.slug === tag.slug)).length,
 })).sort((a, b) => b.count - a.count)
 ---
-<Shell locale={locale} title={t.tags} path="/tag/" classicPath="/tag">
+<Shell locale={locale} title={t.tags} description={directoryDescription(locale,'tags')} path="/tag/" classicPath="/tag">
   <Directory title={t.tags} icon="tags" count={String(counts.length)}>
     <div class="directory-links"><a href={localPath(locale,'/post/')}>← {t.all}</a></div>
   </Directory>

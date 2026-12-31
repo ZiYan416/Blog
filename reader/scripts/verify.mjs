@@ -111,7 +111,7 @@ async function verifyArticle(post, lang, prefix, fallback) {
     assert.equal(doc.querySelector('meta[property="og:image:width"]')?.content, String(width))
     assert.equal(doc.querySelector('meta[property="og:image:height"]')?.content, String(height))
     assert.equal(doc.querySelector('meta[name="twitter:image"]')?.content, site + src)
-    assert.equal(JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent).image, site + src)
+    if (!fallback) assert.equal(JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)['@graph'][0].image, site + src)
   }
   const article = doc.querySelector('article#content')
   assert(article, path + ' 缺少静态正文')
@@ -186,16 +186,18 @@ for (const { lang, prefix, published, index } of locales) {
   const illustrationFile = await stat(output + illustrationUrl.pathname)
   assert(illustrationFile.isFile() && illustrationFile.size > 0, '首页插画文件无效')
 
-  const archive = await page(prefix + '/post/', lang)
+  const archive = await page(prefix + '/post/', lang, items.length ? prefix + '/post/' : null)
   verifyEntries(archive, items, prefix + '/post/', prefix)
   assert(archive.querySelector('a[href="'+prefix+'/archive/"]'), '缺少历史归档入口')
-  const history = await page(prefix + '/archive/', lang)
+  const history = await page(prefix + '/archive/', lang, historical.length ? prefix + '/archive/' : null)
   verifyEntries(history, historical, prefix + '/archive/', prefix)
-  expected.push(site + prefix + '/archive/')
-  const tagIndex = await page(prefix + '/tag/', lang)
+  if (historical.length) expected.push(site + prefix + '/archive/')
+  const tagIndex = await page(prefix + '/tag/', lang, tags.size ? prefix + '/tag/' : null)
   const tagLinks = new Set([...tagIndex.querySelectorAll('.tagbar a')].map(link => link.getAttribute('href')))
   assert.equal(tagLinks.size, tags.size, lang + ' 标签收录范围不正确')
-  expected.push(site + prefix + '/', site + prefix + '/post/', site + prefix + '/tag/')
+  expected.push(site + prefix + '/')
+  if (items.length) expected.push(site + prefix + '/post/')
+  if (tags.size) expected.push(site + prefix + '/tag/')
   for (const slug of tags) {
     const path = prefix + '/tag/' + slug
     assert(tagLinks.has(path), '标签索引缺少链接 ' + path)
@@ -205,7 +207,7 @@ for (const { lang, prefix, published, index } of locales) {
   }
   for (const name of ['notes', 'gallery', 'friends', 'guestbook']) {
     const path = prefix + '/' + name + '/'
-    const published = enabled && (name === 'guestbook' || sections[name].length > 0)
+    const published = enabled && !preview && name !== 'guestbook' && sections[name].length > 0
     const section = await page(path, lang, published ? path : null)
     if (published) expected.push(site + path)
     assert.equal(Boolean(section.querySelector('meta[name=robots][content*=noindex]')), !published, path + ' 索引策略错误')

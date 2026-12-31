@@ -3,6 +3,8 @@ import PostList from '@/features/posts/components/post-list';
 import { getVisiblePostCards } from '@/server/repositories/posts';
 import { CreatePostButton } from '@/features/posts/components/create-post-button';
 
+export const metadata = readerUrl('/') ? { robots: { index: false, follow: true } } : {}
+
 export default async function PostsPage() {
   const history = readerUrl('/archive/');
   const { posts, total } = await getVisiblePostCards(9);

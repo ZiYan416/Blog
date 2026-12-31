@@ -20,10 +20,10 @@ describe('三语阅读快照', () => {
   const original = {
     public_id: 100012, slug: 'first', title: '中文标题', content: '中文正文', excerpt: null, cover_image: null,
     featured: true, published: true, post_tags: [{ tag: { name: '随笔', slug: 'notes' } }],
-    created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z', published_at: '2026-01-01T11:00:00Z', updated_at: '2026-01-02T00:00:00Z',
   }
-  const english = { locale: 'en', source_revision: 2, is_machine: true, title: 'Hello', excerpt: 'English', content: '## Hello' }
-  const japanese = { locale: 'ja', source_revision: 2, is_machine: false, title: '日記', excerpt: '', content: '日本語の本文' }
+  const english = { locale: 'en', source_revision: 2, is_machine: true, title: 'Hello', excerpt: 'English', content: '## Hello', updated_at: '2026-01-05T00:00:00Z' }
+  const japanese = { locale: 'ja', source_revision: 2, is_machine: false, title: '日記', excerpt: '', content: '日本語の本文', updated_at: '2026-01-01T12:00:00Z' }
 
   function response(rows: unknown[]) {
     return new Response(JSON.stringify(rows), { headers: { 'Content-Range': '0-' + (rows.length - 1) + '/' + rows.length } })
@@ -76,6 +76,9 @@ describe('三语阅读快照', () => {
     expect(posts[1].cover).toEqual(cover)
     expect(translations.en[0].cover).toEqual(cover)
     expect(translations.ja[0].cover).toEqual(cover)
+    expect(posts[0].created_at).toBe(original.published_at)
+    expect(translations.en[0].updated_at).toBe(english.updated_at)
+    expect(translations.ja[0]).toMatchObject({ updated_at: original.updated_at, excerpt: japanese.content })
     expect(JSON.stringify(posts)).not.toContain(source)
     expect(fetch).toHaveBeenCalledTimes(2)
     const output = join(process.cwd(), 'public')
@@ -230,8 +233,8 @@ describe('三语阅读快照', () => {
     expect(translations.ja).toHaveLength(1)
     const [translated] = translations.en
     expect(translated).toMatchObject({
-      public_id: original.public_id, slug: original.slug, created_at: original.created_at,
-      updated_at: original.updated_at, tags: [original.post_tags[0].tag], featured: true,
+      public_id: original.public_id, slug: original.slug, created_at: original.published_at,
+      updated_at: english.updated_at, tags: [original.post_tags[0].tag], featured: true,
       title: 'Hello', excerpt: 'English', headings: [{ id: 'hello', text: 'Hello', depth: 2 }],
     })
     expect(translated.html).toContain('href="/post/100013"')

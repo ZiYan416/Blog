@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
   Languages,
   Loader2,
+  Search,
   Save,
   Send,
   Upload,
@@ -52,6 +53,8 @@ const PostPreviewModal = dynamic(
     ),
   { ssr: false },
 )
+
+const SearchPreview = dynamic(() => import("./search-preview"))
 
 function preloadPostPreview() {
   void import("@/features/posts/components/post-preview-modal")
@@ -86,6 +89,7 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
   const [slug, setSlug] = useState(initialSnapshot.slug)
   const [coverImage, setCoverImage] = useState(initialSnapshot.coverImage)
   const [content, setContent] = useState(initialSnapshot.content)
+  const [excerpt, setExcerpt] = useState(initialSnapshot.excerpt ?? "")
   const [tags, setTags] = useState(initialSnapshot.tags)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [review, setReview] = useState<{ article: PostAutosaveSnapshot; publish: boolean; version?: string } | null>(null)
@@ -104,18 +108,19 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
   )
 
   const autosaveSnapshot = useMemo<PostAutosaveSnapshot>(
-    () => ({ title, slug, content, coverImage, tags }),
-    [content, coverImage, slug, tags, title],
+    () => ({ title, slug, content, excerpt, coverImage, tags }),
+    [content, coverImage, excerpt, slug, tags, title],
   )
   const applyAutosaveSnapshot = useCallback(
     (snapshot: PostAutosaveSnapshot) => {
       setTitle(snapshot.title)
       setSlug(snapshot.slug)
       setContent(snapshot.content)
+      setExcerpt(snapshot.excerpt ?? initialSnapshot.excerpt ?? "")
       setCoverImage(snapshot.coverImage)
       setTags(snapshot.tags)
     },
-    [],
+    [initialSnapshot.excerpt],
   )
   const autosave = usePostAutosave({
     enabled: true,
@@ -240,7 +245,7 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
             onClick={() => markdownInputRef.current?.click()}><Upload /><span>导入</span></button>
           <button type="button" aria-label="预览文章" title="预览文章" onClick={() => showReview(false)}
             onMouseEnter={preloadPostPreview} onFocus={preloadPostPreview}><Eye /><span>预览</span></button>
-          <button type="button" aria-label="发布设置" title="封面和标签" aria-controls="post-options"
+          <button type="button" aria-label="发布设置" title="封面、标签和搜索摘要" aria-controls="post-options"
             aria-expanded={optionsOpen} onClick={() => {
               setOptionsOpen(value => !value)
               if (!optionsOpen) requestAnimationFrame(() => document.getElementById("post-options")?.scrollIntoView({ block: "nearest" }))
@@ -280,9 +285,24 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
           </div>
           <TagSelector value={tags} onChange={setTags} availableTags={availableTags} loading={loadingTags} onRefresh={refreshTags} />
         </div>
+        <div className="writer-options writer-search">
+          <div>
+            <h3><Search aria-hidden="true" /><label htmlFor="post-excerpt">搜索摘要</label>
+              <small>{excerpt.trim() ? excerpt.length + " / 500" : "选填"}</small></h3>
+            <textarea id="post-excerpt" rows={4} maxLength={500} value={excerpt}
+              aria-describedby="excerpt-help" placeholder="留空时自动提取正文导语"
+              onChange={event => setExcerpt(event.target.value)} />
+            <p id="excerpt-help">清空后恢复自动提取。搜索引擎可能根据搜索词调整摘要。</p>
+          </div>
+          <section className="writer-search-result" aria-label="搜索预览">
+            <h3>搜索预览<small>{excerpt.trim() ? "手填摘要" : "自动提取"}</small></h3>
+            {optionsOpen && <SearchPreview title={prepared.title} content={prepared.content}
+              excerpt={prepared.excerpt} publicId={articlePublicId} />}
+          </section>
+        </div>
         {allowTranslations && <div className="writer-translation">
           <Languages size={17} />英文与日文
-          {postId && title === initialSnapshot.title && content === initialSnapshot.content
+          {postId && title === initialSnapshot.title && content === initialSnapshot.content && prepared.excerpt === (initialSnapshot.excerpt ?? "")
             ? <Link href={"/admin/posts/" + postId + "/translations"} target="_blank" rel="noopener noreferrer">管理译文 ↗</Link>
             : <p>请先保存原文，再编辑译文。</p>}
         </div>}

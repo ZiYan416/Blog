@@ -6,6 +6,7 @@ import type { ReaderPost } from "../../reader/src/lib/content"
 import type { Picture, Sections } from "../../reader/src/lib/sections"
 import { sectionRow, type SectionContent } from "../../src/features/sections/model"
 import type { DemoStore } from "./store"
+import { manualExcerpt } from "../../src/features/posts/reading"
 import { file, folder, imageFile, publicDir, publish, readStore } from "./store"
 
 type Preview = {
@@ -44,6 +45,7 @@ async function initialize() {
     return {
       id: randomUUID(), public_id: post.public_id, created_at: post.created_at, updated_at: post.updated_at,
       published: post, snapshot: {
+        excerpt: manualExcerpt(content, post.excerpt),
         title: post.title, slug: post.slug, content, coverImage: post.cover?.src ?? "", tags: post.tags.map(tag => tag.name),
       },
     }
