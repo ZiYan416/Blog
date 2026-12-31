@@ -5,8 +5,10 @@
 .intro-copy{overflow-wrap:anywhere;min-width:0}
 .intro h1{font:400 clamp(29px,4.1vw,36px)/1.35 var(--hand);text-wrap:balance}
 .intro h1 span{white-space:nowrap}
-.byline{margin-top:18px;font-size:18px;line-height:1.8;letter-spacing:.02em}
-.bio{white-space:pre-line;max-width:510px;margin-top:20px;font-size:17px;line-height:2.05;color:var(--text);text-wrap:pretty}
+.byline{margin-top:18px;font-size:18px;line-height:1.8;letter-spacing:.02em;text-wrap:balance}
+.bio{--quote-ink:var(--accent);margin-top:24px;max-width:530px;font-size:19px;color:var(--text)}
+.bio:lang(zh){font-size:clamp(18px,4.95vw,21px)}
+html[lang=ja] .intro-copy{word-break:auto-phrase}
 .bio a{white-space:nowrap;border-bottom:1px solid var(--muted);padding-bottom:2px;color:var(--ink)}
 .bio a:hover{color:var(--accent);border-color:currentColor}
 .bio svg{display:inline;margin-left:2px;vertical-align:.06em}
@@ -39,9 +41,6 @@
 .original{display:inline-block;white-space:nowrap;font:13px/1.4 system-ui,sans-serif;color:var(--muted);margin-left:10px}
 html[lang=ja] .entry-title span[lang=zh-CN]{font-family:var(--hand)}
 html:not([lang=zh-CN]) .intro-copy{max-width:465px}
-@media(max-width:640px){
-  html:not([lang=zh-CN]) .bio{margin-top:20px}
-}
 .yearbar{flex-wrap:wrap;gap:12px 24px;margin-top:24px}
 .yearbar a{color:var(--text);font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:5px}
 .yearbar a:hover{color:var(--accent)}
@@ -73,16 +72,15 @@ html:not([lang=zh-CN]) .intro-copy{max-width:465px}
 .empty button{color:var(--accent);border-bottom:1px solid}
 @media(max-width:880px){
   .intro{grid-template-columns:minmax(0,1fr) 30%;gap:3%}
-  .bio{font-size:16px}
+  .bio{font-size:18px}
 }
 @media(max-width:640px){
-  .intro{grid-template-columns:minmax(0,1fr) 24%;gap:0 1%;margin-block:42px 52px}
+  .intro{grid-template-columns:minmax(0,1fr) clamp(120px,38vw,188px);gap:0 2%;margin-block:34px 46px}
   .intro-copy{display:contents}
-  .intro img{grid-area:1/2/3/3;width:100%;max-width:130px;justify-self:end}
-  .intro h1{align-self:end;font-size:clamp(22px,6.25vw,32px)}
-  html[lang=zh-CN] .intro h1{font-size:clamp(18px,5.15vw,32px)}
-  .byline{align-self:start;font-size:16px;margin-top:10px;text-wrap:balance}
-  .bio{grid-column:1/-1;margin-top:26px;max-width:none;line-height:2;font-size:clamp(14px,4vw,16px)}
+  .intro img{grid-area:1/2/3/3}
+  .intro h1{align-self:end;font-size:clamp(21px,6.15vw,32px);line-height:1.45;text-wrap:pretty}
+  .byline{align-self:start;font-size:16px;margin-top:10px}
+  .bio{grid-column:1/-1;max-width:none;font-size:clamp(16px,4.55vw,19px)}
   .list-head{padding-bottom:12px}.list-head h2{font-size:18px}
   .entries a,.archive .entries a{grid-template-columns:minmax(0,1fr) auto;row-gap:5px;padding-block:16px}
   .entries :is(time,.entry-title){grid-column:1}
@@ -101,7 +99,6 @@ html:not([lang=zh-CN]) .intro-copy{max-width:465px}
   .filters{gap:8px}.filters svg{width:17px}.filters input{font-size:16px}.filters select{font-size:14px}
 }
 @media(max-width:360px){
-  .bio{text-wrap:balance}
   .filters svg{display:none}
   .byline{font-size:15px}
 }

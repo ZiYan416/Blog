@@ -1,5 +1,7 @@
+import { blogTitle } from "@/features/reader/titles"
+
 export const metadata = {
-  title: { absolute: "写作与管理 · suzijay的博客" },
+  title: { absolute: `写作与管理 · ${blogTitle.zh}` },
   robots: { index: false, follow: false },
 }
 

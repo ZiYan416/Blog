@@ -41,6 +41,26 @@ a:hover,button:hover{color:var(--accent)}
 .nav-links{display:flex;align-items:center;gap:clamp(16px,2.25vw,32px);margin-right:16px}
 .mast nav a,.mast nav button,.foot a,.brand,.mast summary{min-height:44px}
 .mast nav [aria-current]{color:var(--accent)}
+.mast nav:has(a[data-pending]) [aria-current]:not([data-pending]){color:inherit}
+.mast a[data-pending],.mast nav:has(#nav-links>a[data-pending]) #nav-toggle{color:var(--accent);transition:none}
+a[data-pending]{cursor:progress}
+.route-loader{
+  display:none;opacity:0;position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);
+  pointer-events:none;color:var(--accent);background:linear-gradient(var(--paper),var(--paper)) center/96% 3px no-repeat
+}
+.mast[data-loading] .route-loader{display:block;opacity:1}
+.route-loader .horizon{stroke-width:.95;opacity:.65}
+@media(prefers-reduced-motion:no-preference){
+  #main[data-enter]{animation:page-in .22s cubic-bezier(.2,.65,.3,1)}
+  .route-loader{transition:opacity .12s ease-out,display .12s allow-discrete}
+  @starting-style{.mast[data-loading] .route-loader{opacity:0}}
+  .route-loader .lune{stroke-dasharray:1;animation:sketch .48s ease-out}
+  .route-loader .gleam{animation:glimmer 1.1s ease-in-out infinite alternate}
+  .route-loader .gleam:last-child{animation-delay:-.75s}
+}
+@keyframes page-in{from{opacity:.26}}
+@keyframes sketch{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes glimmer{from{opacity:.35}to{opacity:1}}
 .mast details{position:relative}
 .mast summary{display:flex;gap:7px;align-items:center;list-style:none;cursor:pointer}
 .mast summary::-webkit-details-marker{display:none}

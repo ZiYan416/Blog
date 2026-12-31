@@ -8,6 +8,7 @@ export default defineConfig({
   site: 'http://127.0.0.1:' + port,
   srcDir: './live',
   output: 'server',
+  prefetch: false,
   adapter: origin.adapter,
   image: origin.image,
   devToolbar: { enabled: false },

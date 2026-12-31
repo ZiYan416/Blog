@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Globe2, Save, Send } from "lucide-react"
+import "@/features/reader/home-quote.css"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -84,15 +85,15 @@ export function SettingsEditor({ initial, defaults, action, local = false }: {
               onChange={e => updateText("greeting", e.target.value)} /></label>
             <label>短句<Input maxLength={120} value={form[locale].byline} placeholder={form.zh.byline}
               onChange={e => updateText("byline", e.target.value)} /></label>
-            <label>自述<Textarea rows={5} maxLength={700} value={form[locale].bio} placeholder={form.zh.bio}
+            <label>引文<Textarea rows={5} maxLength={700} value={form[locale].bio} placeholder={form.zh.bio}
               onChange={e => updateText("bio", e.target.value)} /></label>
-            <p>英文和日文留空的字段会沿用中文。自述里的 GitHub 会链接到你的个人主页。</p>
+            <p>引文会自动加上引号，GitHub 会链接到你的个人主页。英文和日文留空时沿用中文。</p>
           </div>
           <aside className="studio-proof">
             <small><Globe2 size={15} /> 首页预览 · {languages[locale]}</small>
             <h2>{preview.greeting}</h2>
             <div>{preview.byline}</div>
-            <p>{preview.bio}</p>
+            <blockquote className="bio" lang={form[locale].bio ? locale : "zh"}>{preview.bio}</blockquote>
           </aside>
         </div>
         <div className="studio-projects">

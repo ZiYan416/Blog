@@ -237,7 +237,8 @@ try {
   await page.getByLabel("问候", { exact: true }).fill("")
   await page.getByLabel("短句", { exact: true }).fill("Local writing " + stamp)
   await button("日本語").click()
-  await page.getByRole("textbox", { name: "自述", exact: true }).fill("テスト " + stamp)
+  await page.getByRole("textbox", { name: "引文", exact: true }).fill("テスト " + stamp)
+  await check(page.locator(".studio-proof blockquote")).toHaveText("テスト " + stamp)
   const photoLink = "https://img.suzijay.com/test-" + stamp
   await page.getByLabel("图床", { exact: true }).fill(photoLink)
   await button("存草稿").click()
@@ -256,7 +257,7 @@ try {
   await check(site.locator(".intro h1")).toHaveText(greeting)
   await check(site.locator(".byline")).toHaveText("Local writing " + stamp)
   await home("/ja/")
-  await check(site.locator(".bio")).toHaveText("テスト " + stamp)
+  await check(site.locator("blockquote.bio")).toHaveText("テスト " + stamp)
   await home()
   await check(site.locator(".projects a").nth(1)).toHaveAttribute("href", photoLink)
   assert.notEqual(JSON.parse(snap()).config.imageHost, photoLink)
