@@ -15,40 +15,6 @@ export function calculateReadingTime(content: string): string {
   return `${minutes} 分钟阅读`
 }
 
-export function getPostExcerpt(content: string, maxLength: number = 150): string {
-  // Enhanced markdown stripping
-  const plainText = content
-    // Headers
-    .replace(/^#+\s+/gm, '')
-    // Bold/Italic
-    .replace(/(\*\*|__)(.*?)\1/g, '$2')
-    .replace(/(\*|_)(.*?)\1/g, '$2')
-    // Links [text](url) -> text
-    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1')
-    // Images ![alt](url) -> [图片] or remove
-    .replace(/!\[([^\]]*)\]\([^\)]+\)/g, '')
-    // Blockquotes
-    .replace(/^>\s+/gm, '')
-    // Code blocks
-    .replace(/```[\s\S]*?```/g, '')
-    // Inline code
-    .replace(/`([^`]+)`/g, '$1')
-    // Lists
-    .replace(/^[-*+]\s+/gm, '')
-    .replace(/^\d+\.\s+/gm, '')
-    // HTML tags
-    .replace(/<[^>]*>/g, '')
-    // Remove extra whitespace
-    .replace(/\n+/g, ' ')
-    .trim()
-
-  if (plainText.length <= maxLength) {
-    return plainText
-  }
-
-  return plainText.slice(0, maxLength).trim() + '...'
-}
-
 export function extractTags(content: string): string[] {
   const tagRegex = /#[\w\u4e00-\u9fa5]+/g // Match hash tags including Chinese
   const tags = content.match(tagRegex) || []

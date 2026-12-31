@@ -4,6 +4,8 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { unstable_cache } from "next/cache"
 import type { Publication, ReaderPost } from "@/features/reader/publication"
+import { articleDates } from "@/features/reader/records"
+import { getPostExcerpt } from "@/features/posts/reading"
 import type { Language } from "@/features/studio/settings"
 import { IMGBED_ORIGIN } from "@/lib/image-hosts"
 import { readerOrigin } from "@/lib/reader-url"
@@ -35,8 +37,8 @@ async function articleBody(id: number, locale: Language, cards = publicCatalog()
   const article: ReaderPost = {
     ...body,
     public_id: id, slug: row.slug, title: copy?.title ?? row.title,
-    excerpt: copy?.excerpt ?? row.excerpt ?? body.text.slice(0, 150),
-    created_at: row.created_at, updated_at: row.updated_at, machineTranslated: copy?.is_machine,
+    excerpt: (copy ?? row).excerpt?.trim() || getPostExcerpt(copy?.content ?? row.content),
+    ...articleDates(row, copy), machineTranslated: copy?.is_machine,
     archived: row.archived, featured: row.featured, tags: row.post_tags.map(item => item.tag),
     cover: catalog.posts.find(post => post.public_id === id)?.cover ?? null,
   }

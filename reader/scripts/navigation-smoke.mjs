@@ -152,6 +152,9 @@ try {
     }
     await page.locator('.entries a').first().click()
     await swapped('/post/100001')
+    const structured = page.locator('head script[type="application/ld+json"]')
+    await expect(structured).toHaveCount(1)
+    assert.equal(JSON.parse(await structured.textContent())['@graph'][0].url, site + '/post/100001')
     await expect(page.locator('.story-cover')).toHaveCount(0)
     if (mobile) {
       const table = page.locator('#content .table-scroll')
@@ -169,6 +172,8 @@ try {
     await expect(page.locator('#content .code-bar')).toHaveCount(1)
     await page.keyboard.press('Control+k')
     await swapped('/search/')
+    await expect(structured).toHaveCount(0)
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
     await page.locator('#q').fill('公开正文')
     await expect(page.locator('.entries li:visible')).toHaveCount(1)
     await page.goBack()
@@ -193,6 +198,8 @@ try {
     await expect(page.locator('#q')).toBeVisible()
     await page.locator('.mast .brand').click()
     await expect(page).toHaveTitle('Suzi Jay’s Blog')
+    await expect(structured).toHaveCount(1)
+    assert.equal(JSON.parse(await structured.textContent())['@type'], 'WebSite')
     for (const [lang, title] of [['ja', 'Suzi Jayのブログ'], ['zh-CN', 'Suzi Jay的博客']]) {
       await page.locator('.languages summary').click()
       await page.locator('.languages a[lang="' + lang + '"]').click()

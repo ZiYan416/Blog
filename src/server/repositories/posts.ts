@@ -9,6 +9,7 @@ import {
   POST_DETAIL_SELECT,
 } from "@/features/posts/model"
 import type { EditablePost } from "@/features/posts/publication"
+import { manualExcerpt } from "@/features/posts/reading"
 import { createPublicClient } from "@/lib/supabase/public"
 import { createClient as createServerClient } from "@/lib/supabase/server"
 import { buildPostSearchFilter } from "@/lib/validation"
@@ -25,10 +26,11 @@ export async function getEditablePost(
   if (!data) return null
   const post = mapPostTags(data)
   return {
-    id: post.id, public_id: post.public_id, created_at: post.created_at,
+    id: post.id, public_id: post.public_id, created_at: post.published_at ?? post.created_at,
     updated_at: post.updated_at, published: post.published,
     snapshot: {
       title: post.title, slug: post.slug, content: post.content ?? "",
+      excerpt: manualExcerpt(post.content ?? "", post.excerpt),
       coverImage: post.cover_image ?? "", tags: post.tags,
     },
   }

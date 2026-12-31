@@ -60,6 +60,7 @@ export async function submitReview(db: DemoStore, input: z.infer<typeof submissi
   } : undefined
   const draft: PostAutosaveSnapshot = {
     title: input.title, content: input.content,
+    excerpt: original?.snapshot.excerpt,
     tags: [...new Set(input.tags ?? original?.snapshot.tags ?? [])],
     slug: original?.snapshot.slug ?? "", coverImage: original?.snapshot.coverImage ?? "",
   }

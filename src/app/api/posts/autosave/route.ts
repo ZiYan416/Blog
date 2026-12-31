@@ -13,6 +13,24 @@ type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" }
 const queryIdSchema = z.uuid()
 
+// Only private working copies use this versioned header. Keep Markdown intact
+// for image reference checks, and distinguish a cleared override from legacy drafts.
+const draftHeader = "\u001eSuziJay:excerpt:1:"
+function storeDraft({ content, excerpt }: { content: string; excerpt?: string }) {
+  if (excerpt === undefined && !content.startsWith(draftHeader)) return content
+  return draftHeader + Buffer.from(excerpt ?? "").toString("base64url") + "\n" + content
+}
+
+function readDraft(content: string) {
+  if (!content.startsWith(draftHeader)) return { content }
+  const end = content.indexOf("\n")
+  if (end < 0) return { content }
+  const saved = content.slice(draftHeader.length, end)
+  const excerpt = Buffer.from(saved, "base64url").toString()
+  if (excerpt.length > 500 || Buffer.from(excerpt).toString("base64url") !== saved) return { content }
+  return { content: content.slice(end + 1), excerpt }
+}
+
 function mapAutosave(row: {
   id: string
   post_id: string | null
@@ -34,7 +52,7 @@ function mapAutosave(row: {
     snapshot: {
       title: row.title,
       slug: row.slug || "",
-      content: row.content,
+      ...readDraft(row.content),
       coverImage: row.cover_image || "",
       tags: row.tags,
     },
@@ -247,7 +265,7 @@ export async function PUT(request: NextRequest) {
       .update({
         title: snapshot.title,
         slug: snapshot.slug || null,
-        content: snapshot.content,
+        content: storeDraft(snapshot),
         cover_image: snapshot.coverImage || null,
         tags: snapshot.tags,
         base_post_updated_at: basePostUpdatedAt,
@@ -301,7 +319,7 @@ export async function PUT(request: NextRequest) {
       post_id: postId,
       title: snapshot.title,
       slug: snapshot.slug || null,
-      content: snapshot.content,
+      content: storeDraft(snapshot),
       cover_image: snapshot.coverImage || null,
       tags: snapshot.tags,
       base_post_updated_at: basePostUpdatedAt,

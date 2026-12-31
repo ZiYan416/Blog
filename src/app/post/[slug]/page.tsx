@@ -12,6 +12,7 @@ import { TableOfContents } from '@/features/posts/components/table-of-contents'
 import { PostTipButton } from '@/features/posts/components/post-tip-button'
 import { absoluteSiteUrl, siteConfig } from '@/lib/site-config'
 import { readerUrl } from '@/lib/reader-url'
+import { authorName } from '@/features/reader/titles'
 import { resolveImgBedUrl } from '@/lib/image-hosts'
 import Image from 'next/image'
 import { getVisiblePost } from '@/server/repositories/posts'
@@ -66,17 +67,18 @@ export async function generateMetadata({
   const decodedSlug = decodeURIComponent(slug)
   const post = await getVisiblePost(decodedSlug)
 
-  if (!post) {
+  if (!post?.published) {
     return {
-      title: '文章不存在',
+      title: post ? '文章草稿' : '文章不存在',
+      robots: { index: false, follow: false },
     }
   }
 
-  const { canonical, cover } = articleLinks(post)
+  const { canonical, cover, readerLink } = articleLinks(post)
   return {
     title: post.title,
     description: post.excerpt || post.title,
-    authors: [{ name: siteConfig.name }],
+    authors: [{ name: readerLink ? authorName : siteConfig.name }],
     alternates: {
       canonical,
     },
@@ -85,6 +87,8 @@ export async function generateMetadata({
       description: post.excerpt || post.title,
       url: canonical,
       type: 'article',
+      publishedTime: post.published_at ?? post.created_at,
+      modifiedTime: post.updated_at,
       images: cover ? [cover] : undefined,
     },
     twitter: {
@@ -119,7 +123,8 @@ export default async function PostPage({
   const tags = post.tagLinks
 
   const readingTime = calculateReadingTime(content)
-  const formattedDate = formatDateString(post.created_at)
+  const publishedAt = post.published_at ?? post.created_at
+  const formattedDate = formatDateString(publishedAt)
   const { readerLink, canonical, cover } = articleLinks(post)
 
   const jsonLd = {
@@ -129,9 +134,10 @@ export default async function PostPage({
     description: post.excerpt || post.title,
     author: {
       '@type': 'Person',
-      name: author?.display_name || 'Anonymous',
+      name: readerLink ? authorName : author?.display_name || siteConfig.name,
     },
-    datePublished: post.created_at,
+    datePublished: publishedAt,
+    dateModified: post.updated_at,
     image: cover || undefined,
     mainEntityOfPage: {
       '@type': 'WebPage',
@@ -145,7 +151,7 @@ export default async function PostPage({
     public_id: post.public_id,
     excerpt: post.excerpt,
     cover_image: cover,
-    created_at: post.created_at,
+    created_at: publishedAt,
     tags: tags,
     author: author
       ? {
@@ -234,12 +240,12 @@ export default async function PostPage({
       </div>
 
       <div className="container max-w-6xl mx-auto px-0 md:px-6 -mt-4 md:-mt-16 relative z-20">
-        <script
+        {post.published && <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
           }}
-        />
+        />}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
           {/* Main Content */}
           <div className="min-h-[50vh] rounded-none border-none bg-white/92 p-5 shadow-none backdrop-blur-2xl dark:bg-neutral-900/92 md:rounded-3xl md:border md:border-black/5 md:p-10 md:shadow-xl dark:md:border-white/5">

@@ -16,6 +16,10 @@ const nextConfig: NextConfig = {
   experimental: reader ? { serverActions: { allowedOrigins: [new URL(reader).host] } } : {},
   async headers() {
     return [
+      ...["/auth/:path*", "/profile/:path*"].map(source => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
       {
         source: "/interact/:path*",
         headers: [

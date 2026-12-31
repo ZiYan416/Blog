@@ -180,6 +180,22 @@ describe("content publication is independent from code deployment", () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it("stores the reviewed or generated description separately from the public Markdown", async () => {
+    const { rpc } = mockDatabase()
+    const content = "# 开头\n\n![封面](https://example.org/cover.png)\n\n~~~sh\necho 1\n~~~\n\n正文里的导语。"
+    const publish = (excerpt: string | null) => POST(new NextRequest("http://localhost/api/posts/create", {
+      method: "POST", body: JSON.stringify({ title: "文章", content, excerpt, published: true }),
+    }))
+    for (const excerpt of [null, "   ", "自己写的摘要。"]) {
+      expect((await publish(excerpt)).ok).toBe(true)
+      expect(rpc).toHaveBeenLastCalledWith("create_post_with_tags", expect.objectContaining({
+        p_excerpt: excerpt?.trim() || "正文里的导语。", p_content: content, p_published: true,
+      }))
+    }
+    expect(revalidatePath).toHaveBeenCalledWith("/sitemap.xml")
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it("schedules translations only on publication or source changes", async () => {
     const { post, rpc } = mockDatabase()
     const saved = { ...version, title: "Title", excerpt: "Summary", content: "Original", published: true }

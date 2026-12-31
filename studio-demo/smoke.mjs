@@ -36,6 +36,7 @@ const stamp = Date.now().toString().slice(-9)
 const name = "本机验收 " + stamp
 const first = "已发布的正文 " + stamp
 const changed = "只保存在修订中的内容 " + stamp
+const summary = "文章的手填摘要 " + stamp
 const photo = "reader/public/moonwatcher.webp"
 const check = expect.configure({ timeout: 30000 })
 const button = label => page.getByRole("button", { name: label, exact: true })
@@ -83,13 +84,19 @@ try {
   await page.getByLabel("文章标题").fill(name)
   await page.locator('.ProseMirror[contenteditable="true"]').fill(first)
   await button("发布设置").click()
+  const snippet = page.getByRole("region", { name: "搜索预览" })
+  const excerpt = page.getByLabel("搜索摘要", { exact: true })
+  await check(snippet).toContainText(name + " · Suzi Jay的博客")
+  await check(snippet).toContainText(first)
+  await excerpt.fill(summary)
+  await check(snippet).toContainText(summary)
   const cover = await saved("/api/upload-image", "POST", () =>
     page.getByLabel("选择封面文件").setInputFiles(photo)).then(response => response.json())
   await check(page.getByLabel("文章封面图片地址")).toHaveValue(cover.url)
   const created = await saved("/api/posts/create", "POST", () => button("存草稿").click()).then(response => response.json())
   await saveLocation()
   await check(page.locator(".studio-line").filter({ hasText: name })).toContainText("草稿")
-  assert(!snap().includes(first))
+  assert(!snap().includes(first) && !snap().includes(summary))
   const id = created.post.public_id
   const postPath = "/post/" + id
   await home()
@@ -97,6 +104,9 @@ try {
   console.log("草稿可重开，阅读站未包含草稿或未发布照片")
   await edit(name)
   await check(page.locator(".ProseMirror")).toContainText(first)
+  await button("发布设置").click()
+  await check(excerpt).toHaveValue(summary)
+  await check(snippet).toContainText(postPath)
   await site.goto("about:blank")
   await button("发布").click()
   await check(page.getByRole("dialog")).toContainText(first)
@@ -107,6 +117,10 @@ try {
   await check(site.locator('.entries li[data-id="' + id + '"] .entry-cover')).toHaveAttribute("src",cover.url)
   await home(postPath)
   await check(site.locator("#content")).toContainText(first)
+  const description = site.locator('meta[name="description"]')
+  await check(description).toHaveAttribute("content", summary)
+  await check(site.locator('meta[property="og:description"]')).toHaveAttribute("content", summary)
+  assert.equal(JSON.parse(await site.locator('script[type="application/ld+json"]').textContent())["@graph"][0].description, summary)
   assert((await site.request.get(reader + cover.url)).ok())
   console.log("新文章、封面、首页和独立文章地址可访问", id)
 
@@ -175,18 +189,26 @@ try {
   await secondTab.getByRole("button", {name:"更新发布",exact:true}).click()
   await check(secondTab.getByRole("dialog")).toBeVisible()
   await page.locator(".ProseMirror").fill(changed)
+  await button("发布设置").click()
+  await check(excerpt).toHaveValue(summary)
+  await excerpt.clear()
+  await check(snippet).toContainText(changed)
   await saved("/api/posts/autosave", "PUT", () => button("存草稿").click())
   await check(page.getByText("修订草稿已保存").first()).toBeVisible()
   await home(postPath)
   await check(site.locator("#content")).toContainText(first)
+  await check(description).toHaveAttribute("content", summary)
   assert(!snap().includes(changed))
   await edit(name)
   await button("恢复内容").click()
   await check(page.locator(".ProseMirror")).toContainText(changed)
+  await button("发布设置").click()
+  await check(excerpt).toHaveValue("")
+  await check(snippet).toContainText(changed)
   await site.goto("about:blank")
   await button("更新发布").click()
-  await check(page.locator(".review-diff ins")).toContainText(changed)
-  await check(page.locator(".review-diff del")).toContainText(first)
+  await check(page.locator(".review-diff ins")).toContainText(["自动提取", changed])
+  await check(page.locator(".review-diff del")).toContainText([summary, first])
   await button("继续编辑").click()
   assert(!snap().includes(changed))
   await button("更新发布").click()
@@ -195,6 +217,8 @@ try {
   await home(postPath)
   const oldIndex = JSON.parse(snap()).config.search
   await check(site.locator("#content")).toContainText(changed)
+  await check(description).toHaveAttribute("content", changed)
+  assert(!snap().includes(summary))
   const [conflicted] = await Promise.all([
     secondTab.waitForResponse(r => r.url().endsWith("/update") && r.request().method() === "PUT"),
     secondTab.getByRole("button", { name: "确认发布", exact: true }).click(),

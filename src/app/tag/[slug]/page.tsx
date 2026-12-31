@@ -2,6 +2,7 @@ import PostList from '@/features/posts/components/post-list'
 import { Metadata } from 'next'
 import { Tag } from 'lucide-react'
 import { getTagStyles } from '@/lib/tag-color'
+import { readerUrl } from '@/lib/reader-url'
 import { notFound } from 'next/navigation'
 import {
   getPublishedPostsByTag,
@@ -18,6 +19,7 @@ export async function generateMetadata({
   if (!tag) return { title: '标签不存在' }
 
   return {
+    robots: readerUrl('/') ? { index: false, follow: true } : undefined,
     title: `#${tag.name} - 文章标签`,
     description: `查看所有关于 ${tag.name} 的文章`,
   }

@@ -13,6 +13,18 @@ describe("site branding", () => {
 })
 
 describe("classic site address", () => {
+  it("leaves public post discovery to the configured reader and keeps classic-only pages", async () => {
+    vi.stubEnv("READER_CLASSIC_ORIGIN", "https://classic.suzijay.com")
+    vi.stubEnv("NEXT_PUBLIC_READER_URL", "https://blog.suzijay.com")
+    vi.resetModules()
+    const { default: sitemap } = await import("@/app/sitemap")
+    expect((await sitemap()).map(item => item.url)).toEqual([
+      "https://classic.suzijay.com/about",
+      "https://classic.suzijay.com/privacy",
+      "https://classic.suzijay.com/privacy/countlife",
+    ])
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()

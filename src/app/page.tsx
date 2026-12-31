@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { studioHref } from "@/lib/reader-url";
+import { readerUrl, studioHref } from "@/lib/reader-url";
 import { ArrowRight, FileText, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getTagStyles } from "@/lib/tag-color";
@@ -11,7 +11,7 @@ import { getPostPath } from "@/features/posts/post-path";
 
 export const metadata: Metadata = {
   alternates: {
-    canonical: "/",
+    canonical: readerUrl("/") ?? "/",
   },
 };
 

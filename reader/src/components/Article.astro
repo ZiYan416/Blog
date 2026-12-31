@@ -1,6 +1,7 @@
 ---
 import { readingMinutes, titleSegments } from '../../../src/features/posts/reading'
 import { date, postPath } from '../lib/site'
+import { authorName } from '../lib/discovery'
 import { lang, localPath, text, type Locale, tagName } from '../lib/i18n'
 import Shell from './Shell.astro'
 import Interactions from './Interactions.astro'
@@ -30,21 +31,15 @@ for (const heading of post.headings) {
 const minutes = readingMinutes(post.text, contentLang)
 const cover = post.cover
 const titleParts = titleSegments(post.title)
-const schema = JSON.stringify({
-  '@context':'https://schema.org','@type':'BlogPosting',headline:post.title,
-  image:cover ? config.site + cover.src : undefined,
-  datePublished:post.created_at,dateModified:post.updated_at,mainEntityOfPage:config.site+(original?path:url(path)),inLanguage:contentLang,
-  author:{'@type':'Person',name:'Suzi Jay',url:config.settings.links.home},
-}).replaceAll('<','\\u003c')
 ---
-<Shell title={post.title} description={post.excerpt || post.title} path={path} locale={locale} article={post.public_id} cover={cover}>
-  <script is:inline type="application/ld+json" set:html={schema}></script>
+<Shell title={post.title} description={post.excerpt || post.title} path={path} locale={locale} article={post}>
   <div class:list={['reading', {'with-toc':chapters.length > 0}]}>
     <header class="story">
       <a class="back" href={url(backPath)}>← {post.archived ? t.history : t.all}</a>
       <h1 lang={contentLang}>{titleParts.length === 1 ? post.title : titleParts.map(part => <span>{part}</span>)}</h1>
       <div class="story-info">
         <div class="meta">
+          <a rel="author" href={config.settings.links.home} data-project="home">{authorName}</a>
           <time datetime={post.created_at}>
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17.5h1m3 0h1"/></svg>
             {date(post.created_at)}

@@ -58,7 +58,7 @@ function formatDate(value: string) {
 
 export function PostPreviewModal({ post, original, saving, onClose, onPublish, returnLabel = "继续编辑" }: PreviewProps) {
   const [compare, setCompare] = useState(Boolean(onPublish && original?.published))
-  const [createdAt] = useState(() => original?.created_at ?? new Date().toISOString())
+  const [createdAt] = useState(() => original?.published ? original.created_at : new Date().toISOString())
   const time = useMemo(() => readingMinutes(readingText(normalizeMarkdownBlockBoundaries(post.content))), [post.content])
   const parts = titleSegments(post.title || "未命名文章")
   return (

@@ -1,4 +1,4 @@
-import { autoClassifyTags, getPostExcerpt } from "@/lib/markdown"
+import { autoClassifyTags } from "@/lib/markdown"
 import type { PostAutosaveSnapshot } from "./autosave-model"
 
 export type EditablePost = {
@@ -29,6 +29,7 @@ export function prepareArticle(snapshot: PostAutosaveSnapshot, availableTags: st
     title: snapshot.title.trim(),
     slug: snapshot.slug.trim(),
     content: snapshot.content.trim(),
+    excerpt: snapshot.excerpt?.trim() || "",
     coverImage: snapshot.coverImage.trim(),
     tags: snapshot.tags.length ? [...snapshot.tags] : autoClassifyTags(snapshot.content, availableTags),
   }
@@ -49,7 +50,7 @@ export function planPostWrite(post: EditablePost | undefined, intent: PostIntent
     kind: "write" as const, endpoint, method: post ? "PUT" : "POST", headers,
     payload: {
       title: snapshot.title, slug: snapshot.slug || null, content: snapshot.content,
-      cover_image: snapshot.coverImage || null, excerpt: getPostExcerpt(snapshot.content),
+      cover_image: snapshot.coverImage || null, excerpt: snapshot.excerpt?.trim() || null,
       tags: snapshot.tags, published: intent === "publish",
     },
   }

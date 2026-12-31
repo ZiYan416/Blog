@@ -73,6 +73,51 @@ beforeEach(() => {
 })
 
 describe("post autosave route", () => {
+  it("round-trips private Markdown and its description across sessions, even when the description is cleared", async () => {
+    const draftId = "11111111-1111-4111-8111-111111111111"
+    const query = createBuilder({ data: null, error: null })
+    routeMocks.createClient.mockResolvedValue({ from: vi.fn(() => query) })
+    const content = "\u001eSuziJay:excerpt:1:YWJj\n![图](https://example.org/photo.png)\n\n正文"
+    query.insert.mockImplementation(row => {
+      const result = { data: { ...row, version: 1 }, error: null }
+      query.single.mockResolvedValue(result)
+      query.maybeSingle.mockResolvedValue(result)
+      return query
+    })
+    query.update.mockImplementation(row => {
+      query.maybeSingle.mockResolvedValue({ data: { ...row, id: draftId, post_id: null }, error: null })
+      return query
+    })
+    let version: number | null = null
+    for (const excerpt of ["手填第一行\n第二行 🌙", ""]) {
+      const draft = { ...snapshot, content, excerpt }
+      const result = await PUT(putRequest({ draftId, postId: null, basePostUpdatedAt: null, expectedVersion: version, snapshot: draft }))
+      const saved = (version ? query.update : query.insert).mock.calls[0][0]
+      expect(result.status).toBe(version ? 200 : 201)
+      expect(saved.content).toContain(content)
+      expect(saved.content).not.toContain("手填第一行")
+      expect(saved).not.toHaveProperty("excerpt")
+      const { autosave } = await result.json()
+      expect(autosave.snapshot).toEqual(draft)
+      version = autosave.version
+      const response = await GET(new NextRequest("http://localhost/api/posts/autosave?draftId=" + draftId))
+      expect(response.headers.get("cache-control")).toBe("no-store")
+      expect((await response.json()).autosave.snapshot).toEqual(draft)
+    }
+  })
+
+  it("still reads unwrapped drafts and rejects too-long overrides before storage", async () => {
+    const draftId = "11111111-1111-4111-8111-111111111111"
+    const query = createBuilder({ data: { id: draftId, ...snapshot }, error: null })
+    routeMocks.createClient.mockResolvedValue({ from: vi.fn(() => query) })
+    const response = await GET(new NextRequest("http://localhost/api/posts/autosave?draftId=" + draftId))
+    expect((await response.json()).autosave.snapshot).toEqual(snapshot)
+    const invalid = await PUT(putRequest({ draftId, postId: null, basePostUpdatedAt: null, expectedVersion: null,
+      snapshot: { ...snapshot, excerpt: "月".repeat(501) } }))
+    expect(invalid.status).toBe(400)
+    expect(query.insert).not.toHaveBeenCalled()
+  })
+
   it("deletes only the exact revision held by the publishing tab", async () => {
     const query = createBuilder({ data: null, error: null })
     routeMocks.createClient.mockResolvedValue({ from: vi.fn(() => query) })

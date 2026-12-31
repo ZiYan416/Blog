@@ -9,6 +9,7 @@ export function compareArticle(old: PostAutosaveSnapshot, post: PostAutosaveSnap
   const lines = bodyChanged ? diffLines(before, after, { timeout: 150 }) : []
   const fields = [
     ["标题", old.title, post.title],
+    ["搜索摘要", old.excerpt || "自动提取", post.excerpt || "自动提取"],
     ["标签", [...old.tags].sort().join("、"), [...post.tags].sort().join("、")],
     ["链接别名", old.slug, post.slug],
   ].filter(([, left, right]) => left !== right)
