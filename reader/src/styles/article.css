@@ -41,7 +41,7 @@
 .toc-line button[aria-expanded=true] svg{transform:rotate(90deg)}
 .toc-line button:focus-visible{outline-offset:-3px}
 @media(min-width:1080px){
-  .article-page .wrap{width:min(calc(100% - 96px),1120px)}
+  .article-page .wrap:not(.mast-inner){width:min(calc(100% - 96px),1120px)}
   .reading.with-toc{display:grid;max-width:none;grid-template-columns:clamp(228px,21vw,264px) minmax(0,1fr);column-gap:clamp(44px,5vw,66px)}
   .with-toc .story{grid-area:1/2;margin:0;padding-bottom:18px;border-bottom:1px solid var(--line)}
   .with-toc .story h1{margin-top:0}

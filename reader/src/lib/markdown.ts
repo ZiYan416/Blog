@@ -5,11 +5,9 @@ import { common } from 'lowlight'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
-import { localHosts, visitReadingLinks } from '../../../src/features/posts/reading-links.ts'
-import { readingProcessor } from '../../../src/features/posts/reading.ts'
-import { normalizeMarkdownBlockBoundaries } from '../../../src/features/posts/markdown-normalization.ts'
-import type { createFavicons } from './favicons.ts'
-import type { createMedia } from './images.ts'
+import { localHosts, visitReadingLinks } from '../../../src/features/posts/reading-links'
+import { readingProcessor } from '../../../src/features/posts/reading'
+import { normalizeMarkdownBlockBoundaries } from '../../../src/features/posts/markdown-normalization'
 
 const processor = readingProcessor()
   .use(rehypeSlug)
@@ -48,8 +46,8 @@ function resolveLink(node: Element, paths: ReadonlyMap<string, number>) {
 export async function renderMarkdown(
   content: string,
   paths: ReadonlyMap<string, number>,
-  localize: Awaited<ReturnType<typeof createMedia>>['localize'],
-  icon?: Awaited<ReturnType<typeof createFavicons>>['localize'],
+  localize: (src: string) => Promise<{ src: string; width?: number; height?: number }>,
+  icon?: (host: string) => string | undefined | Promise<string | undefined>,
 ) {
   const source = normalizeMarkdownBlockBoundaries(content)
   const tree = processor.runSync(processor.parse(source))

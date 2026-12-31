@@ -33,7 +33,6 @@ import { TagSelector } from "@/features/posts/components/tag-selector"
 import { BackToTop } from "@/components/ui/back-to-top"
 import { SafeImage } from "@/components/ui/safe-image"
 import { useToast } from "@/hooks/use-toast"
-import { showReaderBuildNotice } from "@/features/admin/reader-build-notice"
 import { planPostWrite, prepareArticle, versionTag, type EditablePost, type PostIntent } from "../publication"
 import "./writer.css"
 import { getErrorMessage } from "@/lib/errors"
@@ -173,7 +172,7 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
           if (saved) {
             toast({ title: "修订草稿已保存", description: "读者仍会看到上一次发布的版本。" })
           } else {
-            toast({ title: "修订尚未确认保存", description: "请查看自动保存状态，处理冲突或稍后重试。公开版本不变。", variant: "warning" })
+            toast({ title: "修订尚未确认保存", description: "请查看自动保存状态，处理冲突或稍后重试。", variant: "warning" })
           }
           return
         }
@@ -199,7 +198,6 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
             : local && (published || withdraw) ? "阅读站已更新。" : undefined,
           variant: autosaveCleared ? "default" : "warning",
         })
-        showReaderBuildNotice(result.readerBuild)
         router.push("/dashboard/posts")
         router.refresh()
       } catch (error) {
@@ -289,7 +287,7 @@ export function PostForm({ initial, loadTagsAction, local = false, allowTranslat
             : <p>请先保存原文，再编辑译文。</p>}
         </div>}
         {isPublished && <div className="writer-withdraw">
-          <p>存草稿只保存修订，公开版本不变。</p>
+          <p>存草稿后，读者仍会看到上次发布的内容。</p>
           <button type="button" disabled={blocked} onClick={() => void savePost("withdraw", prepared)}>撤下</button>
         </div>}
       </section>

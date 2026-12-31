@@ -37,6 +37,6 @@ cwd = 'D:\Projects\Blog\studio-demo'
 
 本地服务使用 [MCP SDK](../studio-demo/mcp.ts)，通过标准输入输出与客户端通信。它不调用模型接口，也不监听公网端口。客户端使用模型时的额度由该客户端决定。工作台使用独立本地数据，发布到 4322 不会修改生产站点。
 
-站点仍按静态阅读站加现有 Next.js、Supabase 设计。正式统计会使用 [Vercel Hobby](https://vercel.com/docs/plans/hobby) 的函数额度和 [Supabase Free](https://supabase.com/pricing) 的数据库与流量额度。一般的文章打开把页面浏览和阅读合成一次请求，到达文末另发一次。其他页面每次可见打开一次，搜索和项目点击各按事件发送。额度同时供评论和其他业务使用，需按实际流量核对。
+阅读站使用 Astro 模板、Next.js 公开接口与 Supabase。线上写入服务仅供已登录的站长使用，MCP 仍在本机提交独立候审稿。正式统计会使用 [Vercel Hobby](https://vercel.com/docs/plans/hobby) 的函数额度和 [Supabase Free](https://supabase.com/pricing) 的数据库与流量额度。一般的文章打开把页面浏览和阅读合成一次请求，到达文末另发一次。其他页面每次可见打开一次，搜索和项目点击各按事件发送。额度同时供评论和其他业务使用，需按实际流量核对。
 
 网页 ChatGPT 的[工作区和套餐要求](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)与本地客户端不同。当前未连接网页 ChatGPT。将来如需远程接入，先确认账户权限，再按[远程 MCP 文档](https://developers.openai.com/api/docs/guides/custom-mcp-server)评估 HTTPS 和 OAuth。应使用独立授权、持久化审稿队列与站长确认机制，验证越权、并发、撤销和重复提交。不要把免登录工作台对外暴露，也不要把管理员 Cookie 或 Supabase 服务密钥交给客户端。

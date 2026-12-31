@@ -9,7 +9,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { showReaderBuildNotice } from "@/features/admin/reader-build-notice"
 import type { Translation, TranslationLocale } from "@/server/translations"
 import type { TranslationCommand, TranslationResult, TranslationState } from "../model"
 
@@ -102,9 +101,8 @@ export function TranslationEditor({ initial, action }: Props) {
     const notice = result.type === "publish" ? `${label}译文已发布。` : `${label}译文已撤回。`
     update({
       published: result.type === "publish" ? result.translation : undefined,
-      notice: notice + (result.readerBuild ? "" : "请手动重建新版。"),
+      notice,
     })
-    showReaderBuildNotice(result.readerBuild)
   }
 
   const identity = { postId: source.id, locale }

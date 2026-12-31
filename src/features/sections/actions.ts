@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { requireAdmin } from "@/lib/server-auth"
 import { isReaderImage, resolveImgBedUrl } from "@/lib/image-hosts"
-import { requestReaderBuild } from "@/server/reader-build"
+import { publicationChanged } from "@/server/cache"
 import { sectionChange, sectionRow, type SectionChange } from "./model"
 
 export async function changeSection(input: SectionChange) {
@@ -42,6 +42,6 @@ export async function changeSection(input: SectionChange) {
   const row = sectionRow.parse(data)
   revalidatePath("/admin/sections")
   revalidatePath("/dashboard")
-  const build = change.action === "save" ? undefined : await requestReaderBuild()
-  return { row, build }
+  if (change.action !== "save") publicationChanged("sections")
+  return { row }
 }

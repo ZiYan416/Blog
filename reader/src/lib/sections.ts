@@ -1,21 +1,10 @@
-import { z } from 'zod'
-import { sectionSchema } from '../../../src/features/sections/model.ts'
-import { createPublicClient } from '../../../src/lib/supabase/public.ts'
-import type { createMedia } from './images.ts'
-import type { createFavicons } from './favicons.ts'
-import type { ReaderPost } from './content.ts'
+import { publishedSection } from '../../../src/features/reader/records'
+import { createPublicClient } from '../../../src/lib/supabase/public'
+import type { ReaderPost, Note, Album, Picture, Sections } from '../../../src/features/reader/publication'
 
-type Media = Awaited<ReturnType<typeof createMedia>>
-type Icons = Awaited<ReturnType<typeof createFavicons>>
-export type Picture = NonNullable<ReaderPost['cover']> & { caption: string; post?: number }
-export type Note = { id:string; sample?:boolean; date:string; text:string; images:Picture[]; post?:number }
-export type Album = { id:string; sample?:boolean; date:string; title:string; images:Picture[] }
-export type Friend = { id:string; sample?:boolean; title:string; url:string; description:string; icon?:string }
-export type Sections = { notes:Note[]; gallery:Album[]; friends:Friend[] }
-
-const published = z.object({
-  id: z.uuid(), content: sectionSchema, published_at: z.iso.datetime({ offset:true }),
-})
+type Media = { localizePhoto: (url: string) => Promise<NonNullable<ReaderPost['cover']>> }
+type Icons = { localize: (host: string) => string | undefined | Promise<string | undefined> }
+export type { Note, Album, Friend, Picture, Sections } from '../../../src/features/reader/publication'
 
 export async function readSections(media: Media, icons: Icons): Promise<Sections> {
   const sections: Sections = { notes: [], gallery: [], friends: [] }
@@ -28,7 +17,7 @@ export async function readSections(media: Media, icons: Icons): Promise<Sections
       .order('published_at', { ascending:false }).order('id')
       .range(offset, offset + limit - 1)
     if (error) throw new Error('读取公开栏目失败：' + error.message)
-    for (const { id, content } of published.array().parse(data)) {
+    for (const { id, content } of publishedSection.array().parse(data)) {
       if (content.kind === 'friends') {
         const { url, title, description } = content
         sections.friends.push({ id, title, url, description, icon: await icons.localize(new URL(url).hostname) })

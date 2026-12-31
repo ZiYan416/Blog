@@ -7,8 +7,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { backfillPost, finishBackfill } from "@/features/admin/translation-backfill-action"
-import { showReaderBuildNotice } from "@/features/admin/reader-build-notice"
+import { backfillPost } from "@/features/admin/translation-backfill-action"
 
 export function TranslationBackfill({ postIds }: { postIds: string[] }) {
   const [running, setRunning] = useState(false)
@@ -20,7 +19,6 @@ export function TranslationBackfill({ postIds }: { postIds: string[] }) {
     setFailure("")
     let published = 0
     let issue = ""
-    let rebuild = ""
     for (const [index, id] of postIds.entries()) {
       setMessage(`正在检查第 ${index + 1} / ${postIds.length} 篇，已发布 ${published} 份译文。`)
       try {
@@ -35,17 +33,7 @@ export function TranslationBackfill({ postIds }: { postIds: string[] }) {
         break
       }
     }
-    if (published) {
-      setMessage(`已发布 ${published} 份译文，正在请求重建新版…`)
-      try {
-        const result = await finishBackfill()
-        if (result) showReaderBuildNotice(result)
-        else rebuild = "请手动重建新版。"
-      } catch {
-        rebuild = "无法确认重建请求，请检查部署记录。"
-      }
-    }
-    setMessage(`${issue ? "补译已暂停" : "检查完成"}，本次已发布 ${published} 份译文。${rebuild}`)
+    setMessage(`${issue ? "补译已暂停" : "检查完成"}，本次已发布 ${published} 份译文。`)
     setFailure(issue)
     setRunning(false)
   }

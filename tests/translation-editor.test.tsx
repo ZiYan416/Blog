@@ -8,7 +8,7 @@ import { editTranslation } from "@/features/translations/actions"
 import { translationsEnabled } from "@/features/translations/config"
 import type { TranslationCommand, TranslationResult, TranslationState } from "@/features/translations/model"
 import { createClient } from "@/lib/supabase/server"
-import { invalidatePublishedPosts } from "@/server/cache"
+import { publicationChanged } from "@/server/cache"
 import {
   saveTranslationDraft, publishTranslation, withdrawTranslation, TranslationStorageError, type Translation,
 } from "@/server/translations"
@@ -20,7 +20,7 @@ vi.mock("@/server/translations", () => ({
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }))
-vi.mock("@/server/cache", () => ({ invalidatePublishedPosts: vi.fn() }))
+vi.mock("@/server/cache", () => ({ publicationChanged: vi.fn() }))
 
 const source = {
   id: "14f81e40-e954-4c15-9ecd-4777967fa9b2", public_id: 100024, slug: "demo",
@@ -122,10 +122,10 @@ describe("translation server action", () => {
     expect(createClient).not.toHaveBeenCalled()
     vi.mocked(createClient).mockResolvedValue({ auth: { getUser: async () => ({ data: { user: null } }) } } as never)
     expect((await editTranslation(save)).ok).toBe(false)
-    expect(invalidatePublishedPosts).not.toHaveBeenCalled()
+    expect(publicationChanged).not.toHaveBeenCalled()
   })
 
-  it("rebuilds only after verified publication or withdrawal", async () => {
+  it("expires the public post cache only after verified publication or withdrawal", async () => {
     vi.mocked(translationsEnabled).mockReturnValue(true)
     const profile = {
       select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
@@ -137,17 +137,17 @@ describe("translation server action", () => {
     } as never)
     vi.mocked(saveTranslationDraft).mockResolvedValue(draft)
     expect((await editTranslation(save)).ok).toBe(true)
-    expect(invalidatePublishedPosts).not.toHaveBeenCalled()
+    expect(publicationChanged).not.toHaveBeenCalled()
     const version = { postId: source.id, locale: "en", expectedUpdatedAt: draft.updated_at } as const
     vi.mocked(publishTranslation)
       .mockRejectedValueOnce(new TranslationStorageError(409, "版本冲突", null))
       .mockResolvedValueOnce(draft)
     expect((await editTranslation({ ...version, type: "publish", sourceRevision: 2 })).ok).toBe(false)
-    expect(invalidatePublishedPosts).not.toHaveBeenCalled()
+    expect(publicationChanged).not.toHaveBeenCalled()
     expect((await editTranslation({ ...version, type: "publish", sourceRevision: 2 })).ok).toBe(true)
     expect((await editTranslation({ ...version, type: "withdraw" })).ok).toBe(true)
     expect(withdrawTranslation).toHaveBeenCalledWith(expect.anything(), source.id, "en", draft.updated_at)
-    expect(invalidatePublishedPosts).toHaveBeenCalledTimes(2)
-    expect(invalidatePublishedPosts).toHaveBeenCalledWith(true)
+    expect(publicationChanged).toHaveBeenCalledTimes(2)
+    expect(publicationChanged).toHaveBeenCalledWith("posts")
   })
 })

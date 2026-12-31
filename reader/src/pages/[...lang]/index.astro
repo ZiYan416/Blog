@@ -1,10 +1,11 @@
 ---
 import Shell from '../../components/Shell.astro'
+import EmptyPosts from '../../components/EmptyPosts.astro'
 import Entries from '../../components/Entries.astro'
 import { homeIntro } from '../../../../src/features/studio/settings'
-import { config, postsFor } from '../../lib/site'
 import { localPath, routes, text, type Locale } from '../../lib/i18n'
 export const getStaticPaths = routes
+const { config, postsFor } = Astro.locals.site
 interface Props { locale: Locale }
 const { locale } = Astro.props
 const t = text[locale]
@@ -24,8 +25,8 @@ const bio = intro.bio.split(/(GitHub)/g)
   <section id="index" aria-labelledby="recent">
     <div class="list-head">
       <h2 id="recent">{t.recent}</h2>
-      <a class="all-posts" href={localPath(locale,'/post/')}>{t.all} <span aria-hidden="true">→</span></a>
+      {posts.length > 0 && <a class="all-posts" href={localPath(locale,'/post/')}>{t.all} <span aria-hidden="true">→</span></a>}
     </div>
-    <Entries locale={locale} posts={posts.slice(0,5)} />
+    {posts.length ? <Entries locale={locale} posts={posts.slice(0,5)} /> : <EmptyPosts {locale} />}
   </section>
 </Shell>

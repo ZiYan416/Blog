@@ -1,0 +1,12 @@
+---
+import { countLabel, localPath, text, type Locale } from '../lib/i18n'
+interface Props { locale: Locale }
+const { locale } = Astro.props
+const t = text[locale]
+const count = Astro.locals.site.postsFor(locale, 'history').length
+---
+<p class="empty">
+  {count ? <>{t.noRecent}<br />
+    <a href={localPath(locale, '/archive/')}>{t.browseHistory} · {countLabel(locale, count)} <span aria-hidden="true">→</span></a>
+  </> : t.noPosts}
+</p>

@@ -31,7 +31,7 @@ IMGBED_API_TOKEN=
 NEXT_PUBLIC_IMGBED_ORIGIN=
 ```
 
-`IMGBED_API_TOKEN` 是可选的 Next.js 服务端密钥。静态阅读站不需要上传和删除权限。
+`IMGBED_API_TOKEN` 是可选的 Next.js 服务端密钥。阅读站的公开接口不需要上传和删除权限。
 
 - Token 至少需要 CloudFlare-ImgBed 的 `upload` 权限。
 - 若要在文章更新、删除时自动清理图床文件，同一 Token 还需要 `delete` 权限。
@@ -95,13 +95,13 @@ AVIF，因此未配置图床时会对这两种情况给出明确提示。
 
 客户端只依赖 `url`。服务端会检查图床返回地址，归一化后的源必须与当前配置一致。上例使用默认图床。
 
-## 静态阅读站的正文图片
+## 阅读站的正文图片
 
-构建时，`reader/src/lib/images.ts` 只从当前图床的 `/file/`、`/blog/` 路径和当前 Supabase 项目的 `/storage/v1/object/public/blog-images/` 下载正文图片。请先把需要内嵌的其他来源图片上传到受支持的存储。来源、格式或下载不符合要求时，构建会指出对应文章编号并停止。
+读取配图时，`reader/src/lib/images.ts` 只从当前图床的 `/file/`、`/blog/` 路径和当前 Supabase 项目的 `/storage/v1/object/public/blog-images/` 下载正文图片。请先把需要内嵌的其他来源图片上传到受支持的存储。阅读站仅为公开文章和栏目的已知图片生成地址，不接受任意远程网址。
 
-读取端的单图限制为 25 MiB，上传限制仍按上节执行。构建保留 WebP 和 GIF，将支持的单帧 JPEG、PNG 等转换为 WebP。处理结果按源地址缓存在 `reader/.cache/images/`，按内容散列发布到 `/media/`，读者直接从阅读站加载。原文件使用不可变地址。替换图片时请上传为新地址，避免沿用旧缓存。
+读取端的单图限制为 25 MiB，上传限制仍按上节执行。线上保留 WebP 和 GIF，将支持的单帧 JPEG、PNG 等转换为 WebP。公开页面使用同源 /_media/ 地址，边缘缓存一天。离线导出时处理结果按源地址缓存在 `reader/.cache/images/`，按内容散列发布到 `/media/`，读者直接从阅读站加载。原文件使用不可变地址。替换图片时请上传为新地址，避免沿用旧缓存。
 
-每次成功构建只保留当前公开文章引用的生成图片。旧部署、CDN 缓存和原始存储中的副本有各自的生命周期，撤稿时按[阅读站指南](reader.md)检查。
+撤下后不再从新页面引用对应图片。旧部署、CDN 缓存和原始存储中的副本有各自的生命周期，撤稿时按[阅读站指南](reader.md)检查。
 
 ## 经典版页面加载
 
