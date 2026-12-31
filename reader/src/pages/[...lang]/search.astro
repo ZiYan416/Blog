@@ -1,10 +1,10 @@
 ---
-import { config, postsFor, years } from '../../lib/site'
 import Shell from '../../components/Shell.astro'
 import Directory from '../../components/Directory.astro'
 import Entries from '../../components/Entries.astro'
 import { routes, text, type Locale } from '../../lib/i18n'
 export const getStaticPaths = routes
+const { config, postsFor, years } = Astro.locals.site
 interface Props { locale:Locale }
 const { locale } = Astro.props
 const t = text[locale]
@@ -31,109 +31,115 @@ const search = locale === 'zh' ? config.search : config.searches[locale]
 </Shell>
 <script>
   import { recordSearch } from '../../scripts/analytics'
-  const section = document.querySelector<HTMLElement>('#index')!
-  const rows = Array.from(section.querySelectorAll<HTMLLIElement>('li[data-id]'), row => {
-    const title = row.querySelector<HTMLElement>('.entry-title > span')!
-    return { row, title, text:title.textContent!, anchor:row.querySelector('a')! }
-  })
-  const query = section.querySelector<HTMLInputElement>('#q')!
-  const year = section.querySelector<HTMLSelectElement>('#year')!
-  const empty = section.querySelector<HTMLElement>('.empty')!
-  const note = section.querySelector<HTMLElement>('.search-note')!
-  const label = section.querySelector<HTMLElement>('.match-count')!
-  const clear = section.querySelector<HTMLButtonElement>('.result-bar button')!
-  const params = new URLSearchParams(location.search)
-  query.value = params.get('q') || params.get('query') || ''
-  if (Array.from(year.options).some(o => o.value === params.get('year'))) year.value = params.get('year')!
-  section.querySelector<HTMLElement>('.filters')!.hidden = false
-  section.querySelector<HTMLElement>('.result-bar')!.hidden = false
-  if (!query.value) query.focus({ preventScroll:true })
-  let index: Map<number,string> | undefined
-  let loading = false
-  let searchTimer: number | undefined
-  let lastTerm = ''
-  let composing = false
+  import { onPage } from '../../scripts/page'
+  onPage(signal => {
+    if (!document.querySelector('#q')) return
+    const section = document.querySelector<HTMLElement>('#index')!
+    const rows = Array.from(section.querySelectorAll<HTMLLIElement>('li[data-id]'), row => {
+      const title = row.querySelector<HTMLElement>('.entry-title > span')!
+      return { row, title, text:title.textContent!, anchor:row.querySelector('a')! }
+    })
+    const query = section.querySelector<HTMLInputElement>('#q')!
+    const year = section.querySelector<HTMLSelectElement>('#year')!
+    const empty = section.querySelector<HTMLElement>('.empty')!
+    const note = section.querySelector<HTMLElement>('.search-note')!
+    const label = section.querySelector<HTMLElement>('.match-count')!
+    const clear = section.querySelector<HTMLButtonElement>('.result-bar button')!
+    const params = new URLSearchParams(location.search)
+    query.value = params.get('q') || params.get('query') || ''
+    if (Array.from(year.options).some(o => o.value === params.get('year'))) year.value = params.get('year')!
+    section.querySelector<HTMLElement>('.filters')!.hidden = false
+    section.querySelector<HTMLElement>('.result-bar')!.hidden = false
+    if (!query.value) query.focus({ preventScroll:true })
+    let index: Map<number,string> | undefined
+    let loading = false
+    let searchTimer: number | undefined
+    signal.addEventListener('abort', () => window.clearTimeout(searchTimer), { once: true })
+    let lastTerm = ''
+    let composing = false
 
-  function highlight(node: HTMLElement, value: string, start: number, length: number) {
-    const mark = document.createElement('mark')
-    mark.textContent = value.slice(start,start + length)
-    node.replaceChildren(value.slice(0,start),mark,value.slice(start + length))
-  }
+    function highlight(node: HTMLElement, value: string, start: number, length: number) {
+      const mark = document.createElement('mark')
+      mark.textContent = value.slice(start,start + length)
+      node.replaceChildren(value.slice(0,start),mark,value.slice(start + length))
+    }
 
-  function filter() {
-    const term = query.value.trim().toLowerCase()
-    let count = 0
-    for (const { row, title, text, anchor } of rows) {
-      anchor.querySelector('.search-line')?.remove()
-      title.textContent = text
-      const inTitle = text.toLowerCase().indexOf(term)
-      const body = index?.get(Number(row.dataset.id))
-      const start = term && inTitle < 0 && body ? body.toLowerCase().indexOf(term) : -1
-      const matches = !term || inTitle >= 0 || row.dataset.tags?.toLowerCase().includes(term) || start >= 0
-      row.hidden = !matches || (!!year.value && row.dataset.year !== year.value)
-      if (row.hidden) continue
-      count++
-      if (term && inTitle >= 0) highlight(title,text,inTitle,term.length)
-      if (body && start >= 0) {
-        const line = document.createElement('span')
-        line.className = 'search-line'
-        line.lang = title.lang || document.documentElement.lang
-        const before = Math.max(0,start - 32)
-        const after = start + term.length + 55
-        const value = (before ? '…' : '') + body.slice(before,after) + (after < body.length ? '…' : '')
-        highlight(line,value,start - before + (before ? 1 : 0),term.length)
-        anchor.append(line)
+    function filter() {
+      const term = query.value.trim().toLowerCase()
+      let count = 0
+      for (const { row, title, text, anchor } of rows) {
+        anchor.querySelector('.search-line')?.remove()
+        title.textContent = text
+        const inTitle = text.toLowerCase().indexOf(term)
+        const body = index?.get(Number(row.dataset.id))
+        const start = term && inTitle < 0 && body ? body.toLowerCase().indexOf(term) : -1
+        const matches = !term || inTitle >= 0 || row.dataset.tags?.toLowerCase().includes(term) || start >= 0
+        row.hidden = !matches || (!!year.value && row.dataset.year !== year.value)
+        if (row.hidden) continue
+        count++
+        if (term && inTitle >= 0) highlight(title,text,inTitle,term.length)
+        if (body && start >= 0) {
+          const line = document.createElement('span')
+          line.className = 'search-line'
+          line.lang = title.lang || document.documentElement.lang
+          const before = Math.max(0,start - 32)
+          const after = start + term.length + 55
+          const value = (before ? '…' : '') + body.slice(before,after) + (after < body.length ? '…' : '')
+          highlight(line,value,start - before + (before ? 1 : 0),term.length)
+          anchor.append(line)
+        }
+      }
+      label.textContent = count === 1 && document.documentElement.lang === 'en' ? '1 post' : section.dataset.count!.replace('{n}',String(count))
+      const filters = new URLSearchParams()
+      if (query.value) filters.set('q',query.value)
+      if (year.value) filters.set('year',year.value)
+      const search = filters.toString()
+      document.querySelectorAll<HTMLAnchorElement>('.languages a').forEach(link => link.search = search)
+      if (location.search.slice(1) !== search) history.replaceState(history.state,'',location.pathname + (search ? '?' + search : ''))
+      clear.hidden = !search || !count
+      empty.hidden = count > 0 || (loading && !!term)
+      window.clearTimeout(searchTimer)
+      if (!term) {
+        note.hidden = true
+        lastTerm = ''
+      } else if (index && !composing && term !== lastTerm) {
+        searchTimer = window.setTimeout(() => {
+          lastTerm = term
+          recordSearch(count === 0)
+        }, 650)
       }
     }
-    label.textContent = count === 1 && document.documentElement.lang === 'en' ? '1 post' : section.dataset.count!.replace('{n}',String(count))
-    const filters = new URLSearchParams()
-    if (query.value) filters.set('q',query.value)
-    if (year.value) filters.set('year',year.value)
-    const search = filters.toString()
-    document.querySelectorAll<HTMLAnchorElement>('.languages a').forEach(link => link.search = search)
-    if (location.search.slice(1) !== search) history.replaceState(null,'',location.pathname + (search ? '?' + search : ''))
-    clear.hidden = !search || !count
-    empty.hidden = count > 0 || (loading && !!term)
-    window.clearTimeout(searchTimer)
-    if (!term) {
-      note.hidden = true
-      lastTerm = ''
-    } else if (index && !composing && term !== lastTerm) {
-      searchTimer = window.setTimeout(() => {
-        lastTerm = term
-        recordSearch(count === 0)
-      }, 650)
-    }
-  }
-  async function update() {
-    if (!query.value.trim() || index || loading) return filter()
-    loading = true
-    note.textContent = section.dataset.loading!
-    note.hidden = false
-    filter()
-    try {
-      const result = await fetch(section.dataset.search!)
-      if (!result.ok) throw new Error('HTTP ' + result.status)
-      index = new Map(await result.json())
-      note.hidden = true
-    } catch (error) {
-      console.error('全文索引加载失败', error)
-      note.textContent = section.dataset.error!
-    } finally {
-      loading = false
+    async function update() {
+      if (!query.value.trim() || index || loading) return filter()
+      loading = true
+      note.textContent = section.dataset.loading!
+      note.hidden = false
       filter()
+      try {
+        const result = await fetch(section.dataset.search!, { signal })
+        if (!result.ok) throw new Error('HTTP ' + result.status)
+        index = new Map(await result.json())
+        note.hidden = true
+      } catch (error) {
+        if (signal.aborted) return
+        console.error('全文索引加载失败', error)
+        note.textContent = section.dataset.error!
+      } finally {
+        loading = false
+        if (!signal.aborted) filter()
+      }
     }
-  }
-  query.addEventListener('compositionstart', () => { composing = true; window.clearTimeout(searchTimer) })
-  query.addEventListener('compositionend', () => { composing = false; update() })
-  query.addEventListener('input', update)
-  year.addEventListener('change', filter)
-  function reset() {
-    query.value = year.value = ''
-    filter()
-    query.focus()
-  }
-  clear.addEventListener('click',reset)
-  empty.querySelector('button')!.addEventListener('click',reset)
-  update()
+    query.addEventListener('compositionstart', () => { composing = true; window.clearTimeout(searchTimer) })
+    query.addEventListener('compositionend', () => { composing = false; update() })
+    query.addEventListener('input', update)
+    year.addEventListener('change', filter)
+    function reset() {
+      query.value = year.value = ''
+      filter()
+      query.focus()
+    }
+    clear.addEventListener('click',reset)
+    empty.querySelector('button')!.addEventListener('click',reset)
+    update()
+  })
 </script>

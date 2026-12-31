@@ -126,10 +126,7 @@ export function SectionEditor({ initial, action, kind, entryId, local = false, s
       if (operation === "save") return setNotice("草稿已保存，公开内容保持不变。")
       const saved = operation === "publish" ? "已发布。" : "已撤下，草稿已保留。"
       if (local) return setNotice(saved + "阅读站已更新。")
-      const build = result.build
-      setNotice(saved + (build?.status === "accepted" ? "阅读站正在更新。"
-        : build?.status === "failed" ? "阅读站更新失败，请重新构建。" + build.reason
-        : "请重新构建阅读站。"))
+      setNotice(saved)
     } catch (cause) {
       console.error("栏目请求失败", cause)
       setError("无法确认保存结果。请保留修改并检查当前登录和网络状态。")

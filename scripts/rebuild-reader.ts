@@ -9,5 +9,5 @@ if (process.env.READER_DEPLOY_ON_BUILD === "true" &&
 
   const result = await submitReaderBuild(hook)
   if (result.status === "failed") throw new Error("阅读站重建请求失败：" + result.reason)
-  console.log("已提交阅读站 master 重建请求，请在 Pages 确认部署结果。")
+  console.log(result.status === "existing" ? "Pages 已收到此提交的部署请求。" : "已提交阅读站代码部署请求。")
 }

@@ -30,14 +30,14 @@ export function recordSearch(empty: boolean) {
   if (document.visibilityState === 'visible') void send({ event: 'search', page: '/search/', empty })
 }
 
-export function trackPage() {
+export function trackPage(signal: AbortSignal, internal: boolean) {
   const page = document.body.dataset.page
   if (!page || !document.body.dataset.activity) return
   const language = document.documentElement.lang
   const device = matchMedia('(max-width: 600px)').matches ? 'phone'
     : matchMedia('(max-width: 1024px) and (pointer: coarse)').matches ? 'tablet' : 'desktop'
   const pageEvent = {
-    event: 'page', page, source: source(), device,
+    event: 'page', page, source: internal ? 'internal' : source(), device,
     language: language === 'en' || language === 'ja' ? language : 'zh',
   } as const
   const counter = document.querySelector<HTMLElement>('[data-views]')
@@ -65,7 +65,7 @@ export function trackPage() {
     } catch { /* This document still retains the marker. */ }
   }
   function finish() {
-    if (!stage || stage === 'pending' || stage === 'done' || stage === 'disabled' || !endReached || document.hidden) return
+    if (signal.aborted || !stage || stage === 'pending' || stage === 'done' || stage === 'disabled' || !endReached || document.hidden) return
     const day = stage
     remember('done')
     void send({ event: 'finish', page: page!, day })
@@ -111,27 +111,30 @@ export function trackPage() {
       if (endReached) finish()
     })
     observer.observe(end)
+    signal.addEventListener('abort', () => observer.disconnect(), { once:true })
   }
   visibility()
-  document.addEventListener('visibilitychange', visibility)
-  window.addEventListener('pagehide', () => {
+  document.addEventListener('visibilitychange', visibility, { signal })
+  function leave() {
     window.clearTimeout(timer)
     if (visible && !sent) void report(false)
-  })
+  }
+  window.addEventListener('pagehide', leave, { signal })
+  signal.addEventListener('abort', leave, { once:true })
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return
     sent = false
     visible = false
     stage = lastRead()
     visibility()
-  })
+  }, { signal })
   function projectClick(event: MouseEvent) {
     if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return
     const project = (event.currentTarget as HTMLElement).dataset.project
     if (project === 'home' || project === 'images' || project === 'status') void send({ event: 'project', page: page!, project })
   }
   for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-project]')) {
-    link.addEventListener('click', projectClick)
-    link.addEventListener('auxclick', projectClick)
+    link.addEventListener('click', projectClick, { signal })
+    link.addEventListener('auxclick', projectClick, { signal })
   }
 }

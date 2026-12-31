@@ -22,12 +22,14 @@ const path = '/404/'
       ))}
       <script is:inline>
         // A static host can serve the same 404.html at every unknown URL.
-        const language = location.pathname.split('/')[1]
-        const variant = document.getElementById('missing-' + language)
-        if (variant instanceof HTMLTemplateElement) {
-          document.documentElement.lang = language
-          document.title = variant.dataset.title
-          document.body.replaceChildren(variant.content)
+        {
+          const language = location.pathname.split('/')[1]
+          const variant = document.getElementById('missing-' + language)
+          if (variant instanceof HTMLTemplateElement) {
+            document.documentElement.lang = language
+            document.title = variant.dataset.title
+            document.body.replaceChildren(variant.content)
+          }
         }
       </script>
     </>}

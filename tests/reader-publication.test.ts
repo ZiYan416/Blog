@@ -11,13 +11,15 @@ vi.mock("@/server/image-storage", () => ({ cleanupUnusedImageAssets: vi.fn() }))
 import { POST } from "@/app/api/posts/create/route"
 import { PUT } from "@/app/api/posts/[slug]/update/route"
 import { DELETE } from "@/app/api/posts/[slug]/delete/route"
-import { retryReaderBuild } from "@/features/admin/reader-build-action"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { toggleFeaturedStatus } from "@/features/posts/actions"
+import { setPostArchive } from "@/features/studio/archive-action"
+import { archiveConflict } from "@/features/studio/archive"
 import { deleteTag, updateTag } from "@/features/tags/actions"
 import { readerUrl } from "@/lib/reader-url"
 import { createClient } from "@/lib/supabase/server"
 import { schedulePostTranslations } from "@/server/auto-translations"
-import { requestReaderBuild } from "@/server/reader-build"
+import { submitReaderBuild } from "@/server/reader-deploy-hook"
 
 const version = { id: "id", updated_at: "2026-12-28T13:00:00Z" }
 
@@ -29,7 +31,7 @@ function postRequest(method: string, published: boolean, withdraw = false) {
   })
 }
 
-function mockDatabase({ published = false, admin = true, postCount = 0 } = {}) {
+function mockDatabase({ published = false, admin = true } = {}) {
   const post = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -42,7 +44,6 @@ function mockDatabase({ published = false, admin = true, postCount = 0 } = {}) {
     posts: post,
     profiles: { ...post, single: async () => ({ data: { is_admin: admin } }) },
     tags: { ...post, single: async () => ({ data: { id: "tag" } }) },
-    post_tags: { ...post, limit: async () => ({ data: postCount ? [{ post: { published: true } }] : [] }) },
   }
   const rpc = vi.fn((_name: string, args: { p_published: boolean }) => ({
     single: async () => ({ data: { published: args.p_published } }),
@@ -111,13 +112,20 @@ describe("reader rebuild on code release", () => {
       expect.objectContaining({ method: "POST", redirect: "error" }))
   })
 
+  it("does not retry a commit already submitted to Pages", async () => {
+    const send = vi.fn().mockResolvedValue(new Response(null, { status: 304 }))
+    vi.stubGlobal("fetch", send)
+    await import("../scripts/rebuild-reader")
+    expect(send).toHaveBeenCalledOnce()
+  })
+
   it("fails the release without exposing the hook URL or response body", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private-hook", { status: 503 })))
     await expect(import("../scripts/rebuild-reader")).rejects.toThrow(/^阅读站重建请求失败：部署服务返回 HTTP 503$/)
   })
 })
 
-describe("reader deployment hook", () => {
+describe("content publication is independent from code deployment", () => {
   const params = { params: Promise.resolve({ slug: "example" }) }
   const send = vi.fn()
   beforeEach(() => {
@@ -125,26 +133,51 @@ describe("reader deployment hook", () => {
     vi.stubEnv("READER_DEPLOY_HOOK_URL", "https://deploy.example/secret")
   })
 
-  it("skips unconfigured sites, drafts and tags with no published posts", async () => {
+  it("does not invalidate public content for a draft", async () => {
     mockDatabase()
     await POST(postRequest("POST", false))
     await PUT(postRequest("PUT", false), params)
     await DELETE(new Request("http://localhost"), params)
     await toggleFeaturedStatus("id", false)
-    await deleteTag("id")
-    await updateTag("id", "Name")
-    vi.stubEnv("READER_DEPLOY_HOOK_URL", "")
-    await POST(postRequest("POST", true))
+    expect(revalidateTag).not.toHaveBeenCalledWith("posts", expect.anything())
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  const ids = ["14f81e40-e954-4c15-9ecd-4777967fa9b2", "273d8f05-b557-4b76-9fa0-880a8f302c03"]
+  it.each([true, false])("commits an archive change (%s) once, invalidates the lists and never requests a deployment", async archived => {
+    const { rpc } = mockDatabase({ published: true })
+    rpc.mockReturnValueOnce({ error: null } as never)
+    expect(await setPostArchive({ ids, archived })).toEqual({ success: true })
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("set_post_archive", { p_ids: ids, p_archived: archived })
+    expect(rpc).toHaveBeenCalledBefore(vi.mocked(revalidateTag))
+    expect(revalidateTag).toHaveBeenCalledWith("posts", { expire: 0 })
+    expect(revalidatePath).toHaveBeenCalledWith("/dashboard/posts")
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it("rejects unauthorized, duplicate and outdated archive requests without publishing anything", async () => {
+    const guest = mockDatabase({ admin: false })
+    expect(await setPostArchive({ ids, archived: true })).toHaveProperty("error")
+    expect(guest.rpc).not.toHaveBeenCalled()
+    const { rpc } = mockDatabase()
+    expect(await setPostArchive({ ids: [ids[0], ids[0]], archived: true })).toHaveProperty("error")
+    expect(rpc).not.toHaveBeenCalled()
+    rpc.mockReturnValueOnce({ error: { code: "PT409" } } as never)
+    expect(await setPostArchive({ ids, archived: true })).toEqual({ error: archiveConflict })
+    expect(revalidateTag).not.toHaveBeenCalled()
+    expect(revalidatePath).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()
   })
 
   it("publishes created and previously private posts only after the database write", async () => {
     const { rpc } = mockDatabase()
     const response = await POST(postRequest("POST", true))
-    expect(await response.json()).toMatchObject({ readerBuild: { status: "accepted" } })
-    expect(rpc).toHaveBeenCalledBefore(send)
+    expect(response.ok).toBe(true)
+    expect(await response.json()).not.toHaveProperty("readerBuild")
+    expect(rpc).toHaveBeenCalledBefore(vi.mocked(revalidateTag))
     await PUT(postRequest("PUT", true), params)
-    expect(send).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(revalidateTag).mock.calls.filter(([tag]) => tag === "posts")).toHaveLength(2)
+    expect(send).not.toHaveBeenCalled()
   })
 
   it("schedules translations only on publication or source changes", async () => {
@@ -203,33 +236,22 @@ describe("reader deployment hook", () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it("rebuilds on public edits, withdrawal, deletion, featured and tag changes", async () => {
-    mockDatabase({ published: true, postCount: 1 })
+  it("expires cached content on public edits, withdrawal, deletion, featured and tag changes", async () => {
+    mockDatabase({ published: true })
     await PUT(postRequest("PUT", true), params)
     await PUT(postRequest("PUT", false, true), params)
     await DELETE(new Request("http://localhost"), params)
     await toggleFeaturedStatus("id", false)
     await updateTag("id", "Name")
     await deleteTag("id")
-    expect(send).toHaveBeenCalledTimes(6)
+    expect(vi.mocked(revalidateTag).mock.calls.filter(([tag]) => tag === "posts")).toHaveLength(6)
+    expect(revalidateTag).toHaveBeenCalledWith("posts", { expire: 0 })
+    expect(send).not.toHaveBeenCalled()
   })
 
-  it("separates a rejected hook from a successful write and retries without another write", async () => {
-    const { rpc } = mockDatabase()
-    send.mockResolvedValueOnce(new Response("secret", { status: 503 }))
-    const response = await POST(postRequest("POST", true))
-    expect(response.ok).toBe(true)
-    const result = await response.json()
-    expect(result.readerBuild).toEqual({ status: "failed", reason: expect.stringContaining("503") })
-    expect(JSON.stringify(result)).not.toContain("secret")
-    expect(await retryReaderBuild()).toEqual({ status: "accepted" })
-    expect(rpc).toHaveBeenCalledOnce()
-    expect(send).toHaveBeenCalledTimes(2)
-  })
-
-  it("rejects non-admin retries and invalid writes before calling the hook", async () => {
+  it("rejects non-admin and invalid writes before invalidating public content", async () => {
     mockDatabase({ admin: false })
-    await expect(retryReaderBuild()).rejects.toMatchObject({ status: 403 })
+    expect(revalidateTag).not.toHaveBeenCalled()
     expect((await POST(postRequest("POST", true))).status).toBe(403)
     mockDatabase()
     expect((await POST(new NextRequest("http://localhost", { method: "POST", body: "{}" }))).status).toBe(400)
@@ -238,7 +260,7 @@ describe("reader deployment hook", () => {
 
   it("does not leak the endpoint on transport errors", async () => {
     send.mockRejectedValueOnce(new TypeError("failed: https://deploy.example/secret"))
-    const result = await requestReaderBuild()
+    const result = await submitReaderBuild(process.env.READER_DEPLOY_HOOK_URL!)
     expect(result?.status).toBe("failed")
     expect(JSON.stringify(result)).not.toContain("secret")
   })
@@ -258,7 +280,7 @@ it("posts to the deployment service without sending the article or credentials",
     const address = server.address()
     if (!address || typeof address === "string") throw new Error("Missing test server port")
     vi.stubEnv("READER_DEPLOY_HOOK_URL", `http://127.0.0.1:${address.port}/rebuild`)
-    expect(await requestReaderBuild()).toEqual({ status: "accepted" })
+    expect(await submitReaderBuild(process.env.READER_DEPLOY_HOOK_URL!)).toEqual({ status: "accepted" })
     expect(requests).toEqual(["POST /rebuild 0"])
   } finally {
     server.close()

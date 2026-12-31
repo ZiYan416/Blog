@@ -6,7 +6,7 @@ const posts = JSON.parse(await readFile('.cache/posts.json', 'utf8'))
 const translations = JSON.parse(await readFile('.cache/translations.json', 'utf8'))
 const { site, classic, views, search, searches, fonts, enabled, preview, settings, studio } = JSON.parse(await readFile('.cache/site.json', 'utf8'))
 const sections = JSON.parse(await readFile('.cache/sections.json', 'utf8'))
-const output = preview ? '.cache/demo' : 'dist'
+const output = preview ? '.cache/demo' : '.cache/export'
 assert.equal(studio, '', '常规静态站不能连接本机演示管理台')
 assert.equal(await readFile(output + '/_routes.json', 'utf8'), await readFile('public/_routes.json', 'utf8'),
   '阅读站未正确打包管理台路由')

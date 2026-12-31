@@ -27,7 +27,11 @@ for (const tab of [page, site]) {
   })
 }
 let accept = true
-page.on("dialog", dialog => accept ? dialog.accept() : dialog.dismiss())
+let dialogCount = 0
+page.on("dialog", dialog => {
+  dialogCount++
+  return accept ? dialog.accept() : dialog.dismiss()
+})
 const stamp = Date.now().toString().slice(-9)
 const name = "本机验收 " + stamp
 const first = "已发布的正文 " + stamp
@@ -108,11 +112,19 @@ try {
 
   await open("/dashboard/posts")
   const archiveButton = button("归档《" + name + "》")
-  accept = false
+  const initialDialogs = dialogCount
+  const second = page.locator('.studio-archive[aria-label^="归档"]').filter({ hasNotText: name }).nth(1)
+  const secondLabel = await second.getAttribute("aria-label")
+  assert(secondLabel && secondLabel !== "归档《" + name + "》")
   await archiveButton.click()
-  await check(archiveButton).toBeVisible()
-  accept = true
+  await button(secondLabel).click()
+  await check(page.getByText("已归档 2 篇文章。")).toBeVisible()
+  await button("撤销").click()
+  await check(archiveButton).toBeEnabled()
+  await check(button(secondLabel)).toBeEnabled()
+  assert.equal(dialogCount, initialDialogs, "单篇归档和撤销不应弹窗")
   await archiveButton.click()
+  await check(button("撤销")).toBeEnabled()
   await check(button("恢复《" + name + "》")).toBeVisible()
   await home()
   await check(site.locator(".entries")).not.toContainText(name)
@@ -138,7 +150,13 @@ try {
   const boxes = page.locator(".studio-entry input[type=checkbox]")
   await boxes.nth(0).check()
   await boxes.nth(1).check()
+  const beforeBatch = dialogCount
+  accept = false
   await button("归档所选（2）").click()
+  await check(button("归档所选（2）")).toBeVisible()
+  accept = true
+  await button("归档所选（2）").click()
+  assert.equal(dialogCount, beforeBatch + 2, "每次批量操作只确认一次")
   await check(page.getByText("已归档 2 篇文章。")).toBeVisible()
   await button("历史归档").click()
   await button("批量恢复").click()
@@ -207,7 +225,10 @@ try {
   console.log("撤下取消和确认、404 与搜索移除通过")
   const greeting = "今天也写一点。" + stamp
   await open("/dashboard/settings")
+  await check(button("存草稿")).toBeDisabled()
+  await check(page.getByText("与公开版本一致")).toHaveCount(0)
   await page.getByLabel("问候", { exact: true }).fill(greeting)
+  await check(page.getByText("有修改未保存")).toBeVisible()
   accept = false
   await page.locator(".studio-rail").getByText("工作台", { exact: true }).click()
   await check(page.getByLabel("问候", { exact: true })).toHaveValue(greeting)
@@ -221,12 +242,16 @@ try {
   await page.getByLabel("图床", { exact: true }).fill(photoLink)
   await button("存草稿").click()
   await check(page.getByRole("status").filter({ hasText: "草稿已保存" })).toBeVisible()
+  await check(page.getByText("草稿已保存，尚未发布")).toBeVisible()
+  await check(button("存草稿")).toBeDisabled()
   assert(!snap().includes(greeting))
   await open("/dashboard/settings")
   await check(page.getByLabel("问候", { exact: true })).toHaveValue(greeting)
   await site.goto("about:blank")
   await button("发布设置").click()
   await check(page.getByRole("status").filter({ hasText: "设置已发布" })).toBeVisible()
+  await check(button("发布设置")).toBeDisabled()
+  await check(page.locator(".studio-heading [role=status]")).toHaveCount(0)
   await home("/en/")
   await check(site.locator(".intro h1")).toHaveText(greeting)
   await check(site.locator(".byline")).toHaveText("Local writing " + stamp)

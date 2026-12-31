@@ -21,7 +21,7 @@ async function write(request: Request, { params }: Params) {
   if (old) {
     const conflict = writeConflict(
       { id: old.id, updated_at: old.updated_at, published: !!old.published },
-      request.headers, input.published, new URL(request.url).searchParams.get("intent") === "withdraw"
+      request.headers.get("If-Match"), input.published, new URL(request.url).searchParams.get("intent") === "withdraw"
     )
     if (conflict) return problem(conflict.error, conflict.status)
   }

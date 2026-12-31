@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { AccessError, requireAdmin } from "@/lib/server-auth"
 import { createClient } from "@/lib/supabase/server"
-import { invalidatePublishedPosts } from "@/server/cache"
+import { publicationChanged } from "@/server/cache"
 import {
   publishTranslation,
   saveTranslationDraft,
@@ -42,12 +42,14 @@ export async function editTranslation(input: TranslationCommand): Promise<Transl
         supabase, postId, locale, command.sourceRevision, expectedUpdatedAt
       )
       revalidatePath(path)
-      return { ok: true, type, translation, readerBuild: await invalidatePublishedPosts(true) }
+      publicationChanged("posts")
+      return { ok: true, type, translation }
     }
 
     await withdrawTranslation(supabase, postId, locale, expectedUpdatedAt)
     revalidatePath(path)
-    return { ok: true, type, readerBuild: await invalidatePublishedPosts(true) }
+    publicationChanged("posts")
+    return { ok: true, type }
   } catch (error) {
     if (error instanceof TranslationStorageError || error instanceof AccessError) {
       return { ok: false, error: error.message }

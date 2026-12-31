@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { revalidateTag } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { changeSettings } from "@/features/studio/settings-action"
 import { defaultSiteSettings, homeIntro, siteSettings } from "@/features/studio/settings"
@@ -7,7 +8,7 @@ import { extractManagedImageAssets } from "@/features/posts/image-assets"
 import { cleanupUnusedImageAssets } from "@/server/image-storage"
 
 vi.mock("server-only", () => ({}))
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }))
 
 const version = "2026-12-01T00:00:00.000Z"
@@ -79,7 +80,9 @@ describe("site settings", () => {
     expect(hook).not.toHaveBeenCalled()
     await changeSettings({ action: "publish", version: null, content })
     expect(db.insert).toHaveBeenCalledWith({ draft: content, published: content, updated_at: expect.any(String) })
-    expect(hook).toHaveBeenCalledTimes(1)
+    expect(revalidateTag).toHaveBeenCalledWith("settings", { expire: 0 })
+    expect(revalidateTag).toHaveBeenCalledTimes(1)
+    expect(hook).not.toHaveBeenCalled()
   })
 })
 

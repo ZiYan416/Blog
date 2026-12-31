@@ -1,10 +1,11 @@
 ---
-import type { ReaderPost } from '../lib/content'
-import { date, postPath, hasVersion } from '../lib/site'
+import type { ReaderCard } from '../../../src/features/reader/publication'
+import { date, postPath } from '../lib/site'
 import { text, localPath, tagName, type Locale } from '../lib/i18n'
 import '../styles/index.css'
 
-interface Props { locale:Locale; posts: ReaderPost[]; shortDate?: boolean; searchable?: boolean }
+const { hasVersion } = Astro.locals.site
+interface Props { locale:Locale; posts: ReaderCard[]; shortDate?: boolean; searchable?: boolean }
 const { locale, posts, shortDate, searchable } = Astro.props
 ---
 <ol class="entries" role="list">

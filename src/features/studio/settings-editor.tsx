@@ -27,7 +27,8 @@ export function SettingsEditor({ initial, defaults, action, local = false }: {
   const preview = homeIntro(form, locale)
   const dirty = JSON.stringify(form) !== JSON.stringify(row?.draft ?? defaults)
   useUnsavedForm(dirty || busy)
-  const revised = JSON.stringify(row?.published ?? defaults) !== JSON.stringify(row?.draft ?? defaults)
+  const revised = JSON.stringify(row?.draft ?? defaults) !== JSON.stringify(row?.published ?? defaults)
+  const canPublish = JSON.stringify(form) !== JSON.stringify(row?.published ?? defaults)
 
   function update(next: SiteSettings) {
     setForm(next)
@@ -57,10 +58,9 @@ export function SettingsEditor({ initial, defaults, action, local = false }: {
       if (!saved.row) return setError(saved.error)
       setRow(saved.row)
       setForm(saved.row.draft)
-      if (operation === "save") return setNotice("草稿已保存，读者看到的内容保持不变。")
+      if (operation === "save") return
       if (local) return setNotice("设置已发布，阅读站已更新。")
-      if (saved.build?.status === "failed") return setError("设置已发布，阅读站更新失败。" + saved.build.reason)
-      setNotice(saved.build ? "设置已发布，阅读站正在更新。" : "设置已发布，请重新构建阅读站。")
+      setNotice("设置已发布。")
     } catch (cause) {
       console.error("保存站点设置失败", cause)
       setError("无法确认保存结果，请保留修改并检查连接。")
@@ -71,7 +71,7 @@ export function SettingsEditor({ initial, defaults, action, local = false }: {
 
   return (
     <section className="studio-page">
-      <header className="studio-heading"><h1>站点设置</h1><span>{dirty ? "尚未保存" : revised ? "有未发布的草稿" : "与公开版本一致"}</span></header>
+      <header className="studio-heading"><h1>站点设置</h1>{(dirty || revised) && <span role="status">{dirty ? "有修改未保存" : "草稿已保存，尚未发布"}</span>}</header>
       <fieldset className="studio-settings" disabled={busy} aria-busy={busy}>
         <div className="studio-settings-grid">
           <div>
@@ -106,8 +106,8 @@ export function SettingsEditor({ initial, defaults, action, local = false }: {
         <div className="studio-save">
           {error && <span role="alert">{error}</span>}
           {notice && <span role="status">{notice}</span>}
-          <Button type="button" variant="outline" onClick={() => void save("save")}><Save />存草稿</Button>
-          <Button type="button" onClick={() => void save("publish")}><Send />发布设置</Button>
+          <Button type="button" variant="outline" disabled={!dirty} onClick={() => void save("save")}><Save />存草稿</Button>
+          <Button type="button" disabled={!canPublish} onClick={() => void save("publish")}><Send />发布设置</Button>
         </div>
       </fieldset>
     </section>

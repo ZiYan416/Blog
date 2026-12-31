@@ -64,6 +64,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/_astro/**",
     "reader/.astro/**",
     "reader/.cache/**",
     "reader/dist/**",

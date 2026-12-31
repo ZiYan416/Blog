@@ -1,54 +1,13 @@
-import { z } from 'zod'
+import type { z } from 'zod'
 import { createPublicClient } from '../../../src/lib/supabase/public.ts'
 import { createMedia } from './images.ts'
 import { createFavicons } from './favicons.ts'
 import { renderMarkdown } from './markdown.ts'
 import { readSections } from './sections.ts'
 
-export interface ReaderPost {
-  public_id: number
-  slug: string
-  title: string
-  excerpt: string
-  cover: { src: string; thumbnail: string; width: number; height: number } | null
-  created_at: string
-  updated_at: string
-  featured: boolean
-  archived?: boolean
-  machineTranslated?: boolean
-  tags: { name: string; slug: string }[]
-  html: string
-  headings: { id: string; text: string; depth: number }[]
-  text: string
-}
-
-const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-const publishedRow = z.object({
-  public_id: z.int().min(100000).max(2147483647),
-  slug,
-  title: z.string().min(1),
-  content: z.string(),
-  excerpt: z.string().nullable(),
-  cover_image: z.string().trim().nullable(),
-  published: z.literal(true),
-  featured: z.boolean(),
-  archived: z.boolean().optional(),
-  created_at: z.iso.datetime({ offset: true }),
-  updated_at: z.iso.datetime({ offset: true }),
-  post_tags: z.array(z.object({ tag: z.object({ name: z.string().min(1), slug }) })),
-})
-
-const translatedRow = publishedRow.extend({
-  translation_revision: z.int().positive(),
-  post_translations: z.array(z.object({
-    locale: z.enum(['en', 'ja']),
-    source_revision: z.int().positive(),
-    is_machine: z.boolean(),
-    title: z.string().min(1),
-    excerpt: z.string(),
-    content: z.string().min(1),
-  })),
-})
+import { publishedRow, translatedRow } from '../../../src/features/reader/records'
+import type { ReaderPost } from '../../../src/features/reader/publication'
+export type { ReaderPost } from '../../../src/features/reader/publication'
 
 type PublishedRow = z.infer<typeof publishedRow>
 type TranslatedRow = z.infer<typeof translatedRow>

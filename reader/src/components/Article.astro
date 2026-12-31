@@ -1,16 +1,18 @@
 ---
 import { readingMinutes, titleSegments } from '../../../src/features/posts/reading'
-import { config, date, postsFor, hasVersion, postPath, tags } from '../lib/site'
+import { date, postPath } from '../lib/site'
 import { lang, localPath, text, type Locale, tagName } from '../lib/i18n'
 import Shell from './Shell.astro'
 import Interactions from './Interactions.astro'
 import Guestbook from './Guestbook.astro'
 import OutboundNotice from './OutboundNotice.astro'
 import '../styles/article.css'
+const { config, postsFor, hasVersion, tags } = Astro.locals.site
 interface Props { index: number; locale:Locale }
 const { index, locale } = Astro.props
 const t = text[locale]
 const post = postsFor(locale, 'all')[index]
+if (!('html' in post)) throw new Error('缺少文章正文 ' + post.public_id)
 const listing = postsFor(locale, post.archived ? 'history' : 'active')
 const position = listing.findIndex(item => item.public_id === post.public_id)
 const backPath = post.archived ? '/archive/' : '/post/'

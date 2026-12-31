@@ -1,0 +1,46 @@
+---
+import Home from '../../src/pages/[...lang]/index.astro'
+import Tags from '../../src/pages/[...lang]/tag/index.astro'
+import Search from '../../src/pages/[...lang]/search.astro'
+import Section from '../../src/pages/[...lang]/[section].astro'
+import Article from '../../src/components/Article.astro'
+import Index from '../../src/components/Index.astro'
+import Missing from '../../src/components/Missing.astro'
+import { sections, localPath, type Locale } from '../../src/lib/i18n'
+import { sitemap } from '../../src/lib/sitemap'
+import { createSite } from '../../src/lib/site'
+
+if (import.meta.env.DEV) {
+  const { default: snapshot } = await import('../../studio-snapshot')
+  Astro.locals.site = createSite(snapshot())
+}
+const site = Astro.locals.site
+if (Astro.url.pathname === '/sitemap.xml') return sitemap(site)
+const segments = Astro.url.pathname.split('/').filter(Boolean)
+const locale: Locale = segments[0] === 'en' || segments[0] === 'ja' ? segments[0] : 'zh'
+if (locale !== 'zh') segments.shift()
+const [kind = '', key] = segments
+const article = segments.length === 2 && kind === 'post' && key
+  ? site.posts.findIndex(p => String(p.public_id) === key) : -1
+const tag = segments.length === 2 && kind === 'tag' && key ? site.tags.find(t => t.slug === key) : undefined
+const alias = article < 0 && segments.length === 2 && kind === 'post' && site.posts.find(p => p.slug === key)
+if (alias) {
+  return new Response(null, { status: 302, headers: {
+    location: localPath(locale, '/post/' + alias.public_id),
+  } })
+}
+const path = segments.join('/')
+const section = sections.find(name => name === path)
+const missing = !section && !['', 'post', 'archive', 'tag', 'search'].includes(path)
+  && !tag && article < 0
+if (missing) Astro.response.status = 404
+---
+{path === '' && <Home {locale} />}
+{path === 'post' && <Index {locale} />}
+{path === 'archive' && <Index {locale} history />}
+{path === 'tag' && <Tags {locale} />}
+{path === 'search' && <Search {locale} />}
+{section && <Section {section} {locale} />}
+{tag && <Index {locale} {tag} />}
+{article >= 0 && <Article index={article} {locale} />}
+{missing && <Missing {locale} />}

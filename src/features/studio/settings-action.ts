@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { requireAdmin } from "@/lib/server-auth"
-import { requestReaderBuild } from "@/server/reader-build"
+import { publicationChanged } from "@/server/cache"
 import { settingsChange, settingsRow, type SettingsChange } from "./settings"
 
 export async function changeSettings(input: SettingsChange) {
@@ -30,6 +30,6 @@ export async function changeSettings(input: SettingsChange) {
   }
   if (!data) return { error: "设置已在别处更新。请先复制当前修改，再刷新页面。" }
   revalidatePath("/dashboard/settings")
-  const build = action === "publish" ? await requestReaderBuild() : undefined
-  return { row: settingsRow.parse(data), build }
+  if (action === "publish") publicationChanged("settings")
+  return { row: settingsRow.parse(data) }
 }

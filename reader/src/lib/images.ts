@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { getHighResolutionImageUrl } from '../../../src/features/posts/image-url.ts'
-import { isReaderImage, resolveImgBedUrl } from '../../../src/lib/image-hosts.ts'
+import { getHighResolutionImageUrl } from '../../../src/features/posts/image-url'
+import { isReaderImage, resolveImgBedUrl } from '../../../src/lib/image-hosts'
 
 const MAX_BYTES = 25 * 1024 * 1024
 const generatedName = /^[a-f0-9]{32}\.(?:webp|gif)$/
@@ -32,7 +32,7 @@ function legacyCover(url: URL) {
   throw new Error('不支持的封面来源或路径：' + url.hostname)
 }
 
-function trustedSource(src: string, storageOrigin: string, kind: '正文' | '封面') {
+export function trustedSource(src: string, storageOrigin: string, kind: '正文' | '封面') {
   const url = new URL(resolveImgBedUrl(src))
   if (url.protocol !== 'https:' || url.username || url.password || url.port) {
     throw new Error(kind + '图片必须使用可信的 HTTPS 地址')
@@ -60,7 +60,7 @@ async function fetchImage(url: URL, kind: '正文' | '封面') {
   return input
 }
 
-async function download(url: URL) {
+export async function download(url: URL) {
   const input = await fetchImage(url, '正文')
   const image = sharp(input)
   const { format, pages } = await image.metadata()
@@ -71,7 +71,7 @@ async function download(url: URL) {
   return image.autoOrient().webp({ lossless: format === 'png', quality: 90 }).toBuffer()
 }
 
-async function downloadCover(url: URL) {
+export async function downloadCover(url: URL) {
   const image = sharp(await fetchImage(url, '封面'))
   const { format } = await image.metadata()
   if (!['jpeg', 'png', 'avif', 'heif', 'gif', 'webp'].includes(format)) {

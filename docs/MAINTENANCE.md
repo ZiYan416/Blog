@@ -8,9 +8,9 @@
 
 | 要做的事 | 入口 |
 | --- | --- |
-| 写作、发布、整理栏目、审核留言、查看统计 | [管理台](https://blog.suzijay.com/dashboard)。日常更新内容无需提交代码。发布后检查阅读站重建结果。 |
-| 归档或恢复 | [文章列表](https://blog.suzijay.com/dashboard/posts)。[历史归档](https://blog.suzijay.com/archive/) 保留公开链接，停止公开须单独撤下。 |
-| 修改读者界面、静态内容或搜索 | `reader/`，见[构建与检查](reader.md#本地运行) |
+| 写作、发布、整理栏目、审核留言、查看统计 | [管理台](https://blog.suzijay.com/dashboard)。日常更新不触发部署。发布后刷新阅读页核对，通常在 30 秒内更新。 |
+| 归档或恢复 | [文章列表](https://blog.suzijay.com/dashboard/posts)。[历史归档](https://blog.suzijay.com/archive/) 保留原链接，单篇操作可撤销。停止公开须单独撤下。 |
+| 修改阅读模板、公开接口或搜索 | `reader/` 和 `src/server/publication/`，见[构建与检查](reader.md#本地运行) |
 | 修改经典版、管理台、登录或评论接口 | `src/`，见[模块边界](architecture.md) |
 | 修改表结构、数据库函数或权限 | `supabase/migrations/` 和数据库测试。先验证隔离库和备份恢复，再按迁移版本升级。 |
 | 本地试写和 MCP 审稿 | [本地工作台](reader.md#本地工作台) 和 [MCP 指南](ai-publishing.md)。本机数据和服务不随仓库发布。 |
@@ -41,7 +41,7 @@ GitHub Actions 的 `.github/workflows/ci.yml` 当前针对 PR 和推送到 `mast
 | 单元测试 | `npm test` |
 | 经典版与后台构建 | `npm run build` |
 | 阅读站与本地工作台 | `npm run studio:check`、`npm run reader:build`、`npm run reader:verify`、`npm run reader:check` |
-| 浏览器回归 | `npm run test:e2e`（Playwright） |
+| 浏览器回归 | `npm run reader:nav`、`npm run test:e2e`（Playwright） |
 | 数据库验证 | `supabase start`、`supabase test db` |
 
 开发者至少完成与变更相关的检查；涉及数据库、路由、部署或安全的修改应执行对应专项验证。记录未运行的步骤，不将未经运行的测试写为“已通过”。

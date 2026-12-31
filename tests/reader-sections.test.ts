@@ -88,14 +88,15 @@ describe("reader section publication", () => {
     const { writes } = database()
     await changeSection({ action: "publish", current, content: draft })
     expect(writes.update).toHaveBeenCalledWith(expect.objectContaining({ draft, published: draft }))
-    expect(writes.maybeSingle).toHaveBeenCalledBefore(hook)
-    hook.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    expect(writes.maybeSingle).toHaveBeenCalledBefore(vi.mocked(revalidateTag))
     const result = await changeSection({ action: "withdraw", current })
     expect(writes.update.mock.calls[1][0]).toEqual({
       updated_at: expect.any(String), published: null, published_at: null,
     })
-    expect(result.build).toMatchObject({ status: "failed", reason: expect.stringContaining("503") })
-    expect(hook).toHaveBeenCalledTimes(2)
+    expect(result.error).toBeUndefined()
+    expect(revalidateTag).toHaveBeenCalledWith("sections", { expire: 0 })
+    expect(revalidateTag).toHaveBeenCalledTimes(2)
+    expect(hook).not.toHaveBeenCalled()
   })
 
   it("rejects stale changes without triggering a build", async () => {

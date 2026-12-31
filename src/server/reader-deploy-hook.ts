@@ -1,8 +1,7 @@
 export type ReaderBuildResult =
-  | { status: "accepted" }
+  | { status: "accepted" | "existing" }
   | { status: "failed"; reason: string }
 
-// Both the editor and the production build may log the failure reason.
 // Never include the hook URL, the provider response body or a raw network error.
 export async function submitReaderBuild(hook: string): Promise<ReaderBuildResult> {
   const url = URL.parse(hook)
@@ -17,6 +16,7 @@ export async function submitReaderBuild(hook: string): Promise<ReaderBuildResult
       redirect: "error",
       signal: AbortSignal.timeout(5000),
     })
+    if (response.status === 304) return { status: "existing" }
     if (!response.ok) {
       return { status: "failed", reason: `部署服务返回 HTTP ${response.status}` }
     }

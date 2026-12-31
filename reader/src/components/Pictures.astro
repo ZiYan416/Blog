@@ -17,7 +17,7 @@ for (let i = 0; i < images.length;) {
 <div class:list={['pictures', {compact, odd:images.length % 2 === 1, single:images.length === 1}]} data-pictures>
   {rows.map((row,n) => <div class="photo-row">
     {row.map((image,i) => (
-      <figure style={{ flexGrow:image.width/image.height }}>
+      <figure style={{ flexGrow:image.width && image.height ? image.width / image.height : 1 }}>
         <a data-image href={image.src} aria-label={t.zoom+' · '+(image.caption || t.photo+' '+(images.indexOf(image)+1))}>
           <img src={image.thumbnail} width={image.width} height={image.height}
             alt={image.caption || t.photo+' '+(images.indexOf(image)+1)}
