@@ -20,6 +20,8 @@ const origin = {
 
 export default defineConfig({
   output: 'server',
+  // Public HTML is no-store. A hover or focus prefetch would repeat the GET on click.
+  prefetch: false,
   adapter: origin,
   publicDir: './live/assets',
   srcDir: './live',

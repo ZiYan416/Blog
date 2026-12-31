@@ -36,7 +36,7 @@ test("the studio login keeps the requested destination and has no classic naviga
   await page.goto(next)
   await expect(page).toHaveURL(/\/auth\/login\?next=/)
   expect(new URL(page.url()).searchParams.get("next")).toBe(next)
-  await expect(page).toHaveTitle("站长登录 · suzijay的博客")
+  await expect(page).toHaveTitle("站长登录 · Suzi Jay的博客")
   await expect(page.getByRole("heading", { name: "站长登录" })).toBeVisible()
   await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible()
   await expect(page.getByRole("button", { name: "注册" })).toHaveCount(0)

@@ -1,0 +1,26 @@
+/* The homepage and its live preview share one quotation style. */
+blockquote.bio {
+  position: relative;
+  padding-inline-start: 2.2em;
+  font-family: "LXGW WenKai", "Kaiti SC", KaiTi, "Songti SC", "Noto Serif CJK SC", serif;
+  line-height: 1.85;
+  white-space: pre-line;
+  text-wrap: balance;
+}
+blockquote.bio:lang(en) {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+}
+blockquote.bio:lang(ja) {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+}
+blockquote.bio::before {
+  content: "“";
+  content: "“" / "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  font: 400 4em/1 Georgia, "Times New Roman", serif;
+  color: var(--quote-ink);
+  opacity: .76;
+  pointer-events: none;
+}

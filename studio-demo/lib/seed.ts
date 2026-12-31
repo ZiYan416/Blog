@@ -80,6 +80,9 @@ export async function prepareDemo() {
     copyFileSync(source, resolve(publicDir, name))
     copyFileSync(source, resolve("public", name === "blog-mark.svg" ? "icon.svg" : name))
   }
+  for (const locale of ["en", "ja"]) {
+    cpSync(resolve("../reader/public", locale, "blog.webmanifest"), resolve(publicDir, locale, "blog.webmanifest"))
+  }
   for (const name of ["studio-wenkai.woff2", "studio-latin.woff2", "WenKai-OFL.txt"]) copyFileSync(resolve("../public/fonts", name), resolve("public/fonts", name))
   publish(data)
   console.log("工作台已加载 " + data.posts.length + " 篇文章，数据保存在 " + folder)

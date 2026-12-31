@@ -3,7 +3,8 @@ import Shell from '../../components/Shell.astro'
 import EmptyPosts from '../../components/EmptyPosts.astro'
 import Entries from '../../components/Entries.astro'
 import { homeIntro } from '../../../../src/features/studio/settings'
-import { localPath, routes, text, type Locale } from '../../lib/i18n'
+import '../../../../src/features/reader/home-quote.css'
+import { lang, localPath, routes, text, type Locale } from '../../lib/i18n'
 export const getStaticPaths = routes
 const { config, postsFor } = Astro.locals.site
 interface Props { locale: Locale }
@@ -18,7 +19,7 @@ const bio = intro.bio.split(/(GitHub)/g)
     <div class="intro-copy">
       <h1>{intro.greeting.split(/((?:我是\s*)?Suzi Jay[。.!！]?)/g).map(part => part.includes("Suzi Jay") ? <span>{part}</span> : part)}</h1>
       <p class="byline">{intro.byline}</p>
-      <p class="bio">{bio.map(part => part === "GitHub" ? <a href="https://github.com/ZiYan416">GitHub<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5l7-7m-6 0h6v6"/></svg></a> : part)}</p>
+      <blockquote class="bio" lang={config.settings[locale].bio ? lang[locale] : lang.zh}>{bio.map(part => part === "GitHub" ? <a href="https://github.com/ZiYan416">GitHub<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5l7-7m-6 0h6v6"/></svg></a> : part)}</blockquote>
     </div>
     <img src="/moonwatcher.webp" width="600" height="600" alt={t.illustration} />
   </section>

@@ -2,12 +2,13 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import "./globals.css"
 import { Toaster } from "@/components/ui/toaster"
+import { blogTitle } from "@/features/reader/titles"
 import { StudioShell } from "@/features/studio/studio-shell"
 import { THEME_INIT_SCRIPT } from "@/features/settings/theme-init"
 import { reader } from "../lib/origins"
 
 export const metadata: Metadata = {
-  title: "Blog 管理台", robots: { index: false },
+  title: "管理后台 · " + blogTitle.zh, robots: { index: false },
   icons: { icon: "/icon.svg", apple: "/blog-touch.png" },
   manifest: "/blog.webmanifest",
 }

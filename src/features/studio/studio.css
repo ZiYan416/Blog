@@ -221,7 +221,7 @@
 .studio-settings :is(input,textarea) { margin-top: 7px; background: hsl(var(--card)); height: auto; padding: 10px 13px; }
 .studio-settings .studio-proof { align-self: start; background: var(--side); padding: 26px; border-radius: 6px; overflow-wrap: anywhere; }
 .studio-proof h2 { margin: 24px 0 12px; }
-.studio-proof p { margin-top: 13px; white-space: pre-line; }
+.studio-proof blockquote { --quote-ink: var(--rust); margin: 18px 0 0; color: var(--body); font-size: 17px; }
 .studio-proof small { color: var(--muted-ink); }
 .studio-projects { margin-top: 32px; border-top: 1px solid var(--rule); padding-top: 30px; }
 .studio-projects p { margin: 6px 0 18px; }

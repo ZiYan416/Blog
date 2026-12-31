@@ -3,11 +3,40 @@ import { trackPage } from './analytics'
 import { onPage } from './page'
 
 let internal = false
+
+// Keep the current page usable until the router has its replacement. A second
+// click aborts the old load synchronously, before the next one takes ownership.
+document.addEventListener('astro:before-preparation', event => {
+  const load = event.loader
+  event.loader = async () => {
+    const mast = document.querySelector<HTMLElement>('.mast')!
+    const main = document.getElementById('main')!
+    const link = event.sourceElement?.closest('a')
+    link?.setAttribute('data-pending', '')
+    main.setAttribute('aria-busy', 'true')
+    const timer = window.setTimeout(() => mast.setAttribute('data-loading', ''), 150)
+    function clear() {
+      window.clearTimeout(timer)
+      mast.removeAttribute('data-loading')
+      link?.removeAttribute('data-pending')
+      main.removeAttribute('aria-busy')
+    }
+    event.signal.addEventListener('abort', clear, { once: true })
+    try {
+      await load()
+    } finally {
+      event.signal.removeEventListener('abort', clear)
+      if (!event.signal.aborted) clear()
+    }
+  }
+})
+
 document.addEventListener('astro:before-swap', event => {
   const next = event.newDocument
   const root = document.documentElement
   next.documentElement.dataset.theme = root.dataset.theme
   next.documentElement.dataset.js = 'true'
+  next.getElementById('main')?.setAttribute('data-enter', '')
   internal = true
   // The mast survives a same-language visit. Update current state, translated
   // destinations and edited project links without replacing the controls.
@@ -43,6 +72,7 @@ onPage(signal => {
     toggle.setAttribute('aria-expanded','false')
   }
   signal.addEventListener('abort', closeMenus, { once: true })
+  document.addEventListener('astro:before-preparation', closeMenus, { signal })
   toggle.addEventListener('click', () => {
     const expand = toggle.getAttribute('aria-expanded') !== 'true'
     closeMenus()
@@ -90,4 +120,4 @@ onPage(signal => {
     root.dataset.switching = 'true'
     void document.startViewTransition(update).finished.finally(() => { delete root.dataset.switching })
   }, { signal })
-})
+}, 'astro:after-swap')

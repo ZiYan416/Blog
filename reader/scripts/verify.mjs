@@ -34,7 +34,7 @@ const expected = []
 const tags = new Set(posts.filter(post => !post.archived).flatMap(post => post.tags.map(tag => tag.slug)))
 const images = new Set()
 const icons = new Set()
-const blogTitles = { 'zh-CN': 'suzijay的博客', en: 'suzijay’s blog', ja: 'suzijayのブログ' }
+const blogTitles = { 'zh-CN': 'Suzi Jay的博客', en: 'Suzi Jay’s Blog', ja: 'Suzi Jayのブログ' }
 let imageCount = 0
 
 function verifyAnalytics(doc, path) {
@@ -170,7 +170,7 @@ for (const { lang, prefix, published, index } of locales) {
   assert.equal(home.querySelector('.studio-link')?.getAttribute('href'),
     site.startsWith('https:') ? '/dashboard' : classic + '/dashboard', lang + ' 缺少站长入口')
   const intro = settings[lang === 'zh-CN' ? 'zh' : lang]
-  for (const [key, selector] of [['greeting', 'h1'], ['byline', '.byline'], ['bio', '.bio']]) {
+  for (const [key, selector] of [['greeting', 'h1'], ['byline', '.byline'], ['bio', 'blockquote.bio']]) {
     const actual = home.querySelector('.intro ' + selector)?.textContent
     assert.equal(actual, intro[key] || settings.zh[key], lang + ' 首页字段不一致 ' + key)
   }

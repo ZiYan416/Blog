@@ -1,0 +1,6 @@
+{
+  "lang": "en",
+  "name": "Suzi Jay’s Blog",
+  "short_name": "Blog",
+  "icons": [{ "src": "/blog-512.png", "sizes": "512x512", "type": "image/png" }]
+}

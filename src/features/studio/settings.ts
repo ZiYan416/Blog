@@ -4,11 +4,11 @@ import { secureUrl } from "../sections/model"
 const intro = z.object({
   greeting: z.string().trim().max(60, "问候最多 60 字"),
   byline: z.string().trim().max(120, "短句最多 120 字"),
-  bio: z.string().trim().max(700, "自述最多 700 字"),
+  bio: z.string().trim().max(700, "引文最多 700 字"),
 }).strict()
 
 export const siteSettings = z.object({
-  zh: intro.refine(value => value.greeting && value.byline && value.bio, "请完整填写中文问候、短句和自述"),
+  zh: intro.refine(value => value.greeting && value.byline && value.bio, "请完整填写中文问候、短句和引文"),
   en: intro,
   ja: intro,
   links: z.object({ home: secureUrl, images: secureUrl, status: secureUrl }).strict(),

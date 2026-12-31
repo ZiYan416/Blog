@@ -1,6 +1,6 @@
 // Modules run once. Start as soon as the HTML is parsed, without waiting for
 // images on the first visit, then attach once per swapped document body.
-export function onPage(start: (signal: AbortSignal) => void) {
+export function onPage(start: (signal: AbortSignal) => void, when: 'astro:page-load' | 'astro:after-swap' = 'astro:page-load') {
   let active: AbortController | undefined
   function mount() {
     if (active && !active.signal.aborted) return
@@ -10,5 +10,5 @@ export function onPage(start: (signal: AbortSignal) => void) {
     start(controller.signal)
   }
   mount()
-  document.addEventListener('astro:page-load', mount)
+  document.addEventListener(when, mount)
 }
