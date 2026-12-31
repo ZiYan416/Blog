@@ -70,14 +70,6 @@ onPage(signal => {
   addEventListener('resize', sync, { signal })
   document.fonts.ready.then(() => { if (!signal.aborted) sync() })
 
-  for (const table of content.querySelectorAll('table')) {
-    const box = document.createElement('div')
-    box.className = 'table-scroll'
-    box.tabIndex = 0
-    table.replaceWith(box)
-    box.append(table)
-  }
-
   for (const pre of content.querySelectorAll('pre')) {
     const code = pre.querySelector('code')
     if (!code) continue

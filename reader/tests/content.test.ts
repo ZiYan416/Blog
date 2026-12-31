@@ -280,7 +280,7 @@ describe('公开内容构建', () => {
     }))
     expect(article.headings.map(h => h.id)).toEqual(['第一节', '第一节-1'])
     expect(article.html).toContain('href="/post/100013#example"')
-    expect(article.html).toContain('<table>')
+    expect(article.html).toContain('<div class="table-scroll" tabindex="0"><table>')
     expect(article.html).toContain('hljs-keyword')
     expect(article.html).toContain('width="120" height="60" loading="lazy"')
     expect(article.html).not.toMatch(/onerror|script>|srcset|external\.test|lunalbl\.com/)
