@@ -1,7 +1,7 @@
 ---
-import { collections, config } from '../lib/site'
 import { localPath, text, type Locale } from '../lib/i18n'
 import OutboundNotice from './OutboundNotice.astro'
+const { collections, config } = Astro.locals.site
 interface Props { locale:Locale }
 const { locale } = Astro.props
 const t = text[locale]

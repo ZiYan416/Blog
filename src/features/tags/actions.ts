@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { generatePostSlug } from '@/server/slug'
-import { invalidatePublishedPosts } from '@/server/cache'
+import { publicationChanged } from '@/server/cache'
 
 // Helper to check admin status
 async function checkAdmin() {
@@ -107,14 +107,6 @@ export async function createTag(tagName: string) {
   return { success: true }
 }
 
-// Archived articles still render their tags even when the public tag index counts zero.
-async function hasPublishedPosts(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
-  const { data, error } = await supabase.from('post_tags').select('post:posts!inner(published)')
-    .eq('tag_id', id).eq('post.published', true).limit(1)
-  if (error) throw error
-  return data.length > 0
-}
-
 export async function deleteTag(id: string) {
   // Check Admin Permission
   const isAdmin = await checkAdmin()
@@ -124,7 +116,6 @@ export async function deleteTag(id: string) {
 
   const supabase = await createClient()
 
-  const rebuild = await hasPublishedPosts(supabase, id)
   const { error } = await supabase
     .from('tags')
     .delete()
@@ -137,9 +128,8 @@ export async function deleteTag(id: string) {
     return { error: 'Failed to delete tag' }
   }
 
-  revalidatePath('/tag')
-  const readerBuild = await invalidatePublishedPosts(rebuild)
-  return { success: true, readerBuild }
+  publicationChanged('posts')
+  return { success: true }
 }
 
 export async function updateTag(id: string, name: string) {
@@ -153,7 +143,6 @@ export async function updateTag(id: string, name: string) {
 
   const slug = generatePostSlug(name)
 
-  const rebuild = await hasPublishedPosts(supabase, id)
   const { error } = await supabase
     .from('tags')
     .update({ name, slug })
@@ -166,7 +155,6 @@ export async function updateTag(id: string, name: string) {
     return { error: 'Failed to update tag' }
   }
 
-  revalidatePath('/tag')
-  const readerBuild = await invalidatePublishedPosts(rebuild)
-  return { success: true, readerBuild }
+  publicationChanged('posts')
+  return { success: true }
 }

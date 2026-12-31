@@ -25,7 +25,7 @@ export async function setPostArchive(input: ArchiveChange) {
   commit(db, true)
   revalidatePath("/dashboard/posts")
   revalidatePath("/dashboard")
-  return { build: undefined }
+  return { success: true as const }
 }
 
 export async function editSettings(change: SettingsChange) {
@@ -41,7 +41,7 @@ export async function editSettings(change: SettingsChange) {
   db.settings = row
   commit(db, action === "publish")
   revalidatePath("/dashboard/settings")
-  return { row, build: undefined }
+  return { row }
 }
 
 export async function editSection(input: SectionChange) {
@@ -71,5 +71,5 @@ export async function editSection(input: SectionChange) {
   db.sections = [row, ...db.sections.filter(item => item.id !== row.id)]
   commit(db, change.action !== "save")
   revalidatePath("/admin/sections")
-  return { row, build: undefined }
+  return { row }
 }

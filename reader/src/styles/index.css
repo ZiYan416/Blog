@@ -68,6 +68,8 @@ html:not([lang=zh-CN]) .intro-copy{max-width:465px}
 .filters select:focus-visible{outline-offset:1px}
 .empty,.search-note{padding-bottom:24px;color:var(--muted)}
 .empty{margin-top:24px}
+.empty a{color:var(--accent);display:inline-flex;gap:10px;align-items:center;min-height:44px}
+.empty a:hover{text-decoration:underline;text-underline-offset:4px}
 .empty button{color:var(--accent);border-bottom:1px solid}
 @media(max-width:880px){
   .intro{grid-template-columns:minmax(0,1fr) 30%;gap:3%}

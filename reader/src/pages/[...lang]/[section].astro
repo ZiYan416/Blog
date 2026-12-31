@@ -5,7 +5,6 @@ import Pictures from '../../components/Pictures.astro'
 import PhotoViewer from '../../components/PhotoViewer.astro'
 import Friends from '../../components/Friends.astro'
 import Guestbook from '../../components/Guestbook.astro'
-import { collections, config } from '../../lib/site'
 import { routes, sections, text, localPath, type Locale } from '../../lib/i18n'
 import '../../styles/sections.css'
 export function getStaticPaths() {
@@ -13,6 +12,7 @@ export function getStaticPaths() {
     params:{ ...params, section }, props:{ ...props, section },
   })))
 }
+const { collections, config } = Astro.locals.site
 interface Props { locale:Locale; section:typeof sections[number] }
 const { locale, section } = Astro.props
 const t = text[locale]

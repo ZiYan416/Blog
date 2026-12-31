@@ -4,6 +4,6 @@
     "paths": { "@/*": ["../src/*"] },
     "types": ["node", "astro/client"]
   },
-  "include": [".astro/types.d.ts", "src/**/*"],
+  "include": [".astro/types.d.ts", "src/**/*", "live/**/*"],
   "exclude": ["dist"]
 }

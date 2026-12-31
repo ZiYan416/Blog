@@ -89,7 +89,8 @@ export function StudioHome({ posts, pending, count, sections, reviewCount }: {
           )) : <p className="studio-empty">暂时没有待审核的留言。</p>}
           <nav className="studio-index" aria-label="内容概览">
             <h2>内容概览</h2>
-            <Link href="/dashboard/posts"><span>已发布文章</span><strong>{posts.filter(p => p.published).length}</strong></Link>
+            <Link href="/dashboard/posts?view=public"><span>已发布文章</span><strong>{posts.filter(p => p.published && !p.archived).length}</strong></Link>
+            <Link href="/dashboard/posts?view=history"><span>历史归档</span><strong>{posts.filter(p => p.published && p.archived).length}</strong></Link>
             <Link href="/dashboard/posts?view=drafts"><span>草稿与修订</span><strong>{drafts.length}</strong></Link>
             {reviewCount !== undefined && <Link href="/dashboard/reviews" prefetch={false}><span>待审稿件</span><strong>{reviewCount}</strong></Link>}
             <Link href="/dashboard/stats"><span>访问统计</span><ArrowRight size={16} /></Link>

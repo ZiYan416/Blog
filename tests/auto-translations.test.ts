@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { autoPublishTranslations, schedulePostTranslations } from "@/server/auto-translations"
-import { requestReaderBuild } from "@/server/reader-build"
+import { publicationChanged } from "@/server/cache"
 
 vi.mock("server-only", () => ({}))
 vi.mock("next/server", () => ({ after: vi.fn() }))
-vi.mock("@/server/reader-build", () => ({ requestReaderBuild: vi.fn() }))
+vi.mock("@/server/cache", () => ({ publicationChanged: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }))
 
 const id = "14f81e40-e954-4c15-9ecd-4777967fa9b2"
@@ -78,10 +78,10 @@ describe("automatic translation publication", () => {
     await task()
     expect(send).not.toHaveBeenCalled()
     expect(rpc).not.toHaveBeenCalled()
-    expect(requestReaderBuild).not.toHaveBeenCalled()
+    expect(publicationChanged).not.toHaveBeenCalled()
   })
 
-  it("auto-publishes both languages, ignores private draft text and rebuilds once", async () => {
+  it("auto-publishes both languages, ignores private draft text and refreshes the public cache once", async () => {
     const { client, rpc } = database()
     schedulePostTranslations(client, id)
     expect(send).not.toHaveBeenCalled()
@@ -97,7 +97,8 @@ describe("automatic translation publication", () => {
         p_title: locale + "标题", p_excerpt: "", p_content: "## " + locale + "正文",
       })
     }
-    expect(requestReaderBuild).toHaveBeenCalledTimes(1)
+    expect(publicationChanged).toHaveBeenCalledTimes(1)
+    expect(publicationChanged).toHaveBeenCalledWith("posts")
   })
 
   it("protects manual publications and refreshes only outdated machine content", async () => {

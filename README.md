@@ -35,7 +35,7 @@
 
 ## 📖 项目简介 (Introduction)
 
-本仓库包含 **Suzi Jay 阅读站** 和 **Jay's Blog 经典版**。两站共用 Supabase 中的文章、评论和作者资料。作者在**Next.js 16 (App Router)** 后台写作和发布，Astro 把已公开的文章、正文配图和搜索索引构建成静态站。
+本仓库包含 **Suzi Jay 阅读站** 和 **Jay's Blog 经典版**。两站共用 Supabase 中的文章、评论和作者资料。作者在**Next.js 16 (App Router)** 后台写作和发布，公开读取接口用 Astro 模板生成页面，Cloudflare 短时缓存。发文、归档、撤下、改栏目和站点设置都不需要重新部署。
 
 本地维护请看[工作台指南](docs/reader.md#本地工作台)。首次运行 `npm run reader:demo` 准备公开素材，之后用 `npm run studio:demo` 同时启动 [管理台](http://127.0.0.1:3100/dashboard) 和 [阅读站](http://127.0.0.1:4322/)。两端共享独立数据，不连接正式账号或发布服务。在[访问统计](http://127.0.0.1:3100/dashboard/stats)查看新版阅读站的匿名汇总。支持本地 [MCP 送审](docs/ai-publishing.md)，新稿和修订由站长在后台核对后发布。
 
@@ -45,7 +45,7 @@
 
 ### 🎨 阅读体验
 - 桌面端使用跟随章节展开的左侧目录，手机端可折叠目录。阅读站使用霞鹜文楷标题、浅纸色与深咖灰两套主题。
-- 中文、英文和日文界面共享公开内容，缺少译文时显示中文原文。正文、封面、字体与搜索索引随静态站发布。
+- 中文、英文和日文界面共享公开内容，缺少译文时显示中文原文。同语言的栏目切换复用顶栏，图片与全文索引按需加载。
 - 读者可以从同一篇文章切换到经典版，继续使用原有评论、登录、分享和赞赏。
 
 ### ✍️ 强大的写作系统
@@ -72,7 +72,7 @@
 
 ## 🛠️ 技术栈 (Tech Stack)
 
-- **阅读站** 使用 [Astro](https://astro.build/) 静态生成。
+- **阅读站** 使用 [Astro](https://astro.build/) 在现有 Next.js 服务中渲染，Pages 提供资源和边缘缓存。
 - **经典版与后台** 使用 [Next.js 16](https://nextjs.org/) App Router。
 - **语言**: TypeScript
 - **样式**: [Tailwind CSS 4](https://tailwindcss.com/)
@@ -130,7 +130,7 @@ npm run reader:dev
 
 源码采用“路由编排 + 领域模块 + 共享基础设施”的组织方式：
 
-- `reader/` 存放 Astro 页面、静态构建脚本及产物校验。
+- `reader/` 存放 Astro 页面、渲染入口、Pages 路由和构建校验。
 - `studio-demo/` 提供本地工作台和 MCP 审稿入口，线上管理台在 `src/` 中维护。
 - `src/app`：Next.js 路由、页面和 Route Handlers。
 - `src/features`：认证、文章、评论、标签、资料、后台等领域代码。
@@ -150,6 +150,7 @@ npm run test:e2e
 npm run studio:check
 npm run reader:build
 npm run reader:verify
+npm run reader:nav
 npm run reader:check
 ```
 

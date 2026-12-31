@@ -9,6 +9,9 @@ const supabaseHostname = getSupabaseHostname();
 const reader = readerUrl("/");
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/reader/public": ["./reader/.cache/runtime/server/**/*", "./reader/link-icons/*.png"],
+  },
   // The studio keeps the reader's Origin when Pages forwards a Server Action.
   experimental: reader ? { serverActions: { allowedOrigins: [new URL(reader).host] } } : {},
   async headers() {

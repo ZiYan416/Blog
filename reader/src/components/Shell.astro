@@ -1,9 +1,10 @@
 ---
-import { config, hasVersion } from '../lib/site'
 import type { ReaderPost } from '../lib/content'
 import { lang, locales, localPath, text, type Locale } from '../lib/i18n'
+import { ClientRouter } from 'astro:transitions'
 import PageFrame from './PageFrame.astro'
 import '../styles/global.css'
+const { config, hasVersion } = Astro.locals.site
 interface Props {
   title?: string
   description?: string
@@ -24,10 +25,11 @@ const alternatives = locales.filter(code => article === undefined || hasVersion(
 const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + ';font-weight:400;font-display:swap;src:url(' + file + ') format("woff2")}').join('')
 ---
 <!DOCTYPE html>
-<html lang={lang[locale]} data-theme="day">
+<html lang={lang[locale]} data-theme="day" transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ClientRouter fallback="swap" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
@@ -39,8 +41,8 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
     <meta property="og:description" content={description} />
     <meta property="og:image" content={config.site + (cover?.src ?? '/moon.webp')} />
     {cover && <>
-      <meta property="og:image:width" content={String(cover.width)} />
-      <meta property="og:image:height" content={String(cover.height)} />
+      {cover.width && <meta property="og:image:width" content={String(cover.width)} />}
+      {cover.height && <meta property="og:image:height" content={String(cover.height)} />}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:image" content={config.site + cover.src} />
     </>}
@@ -51,6 +53,7 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
     <link rel="preload" as="font" type="font/woff2" href={config.fonts[0]} crossorigin="anonymous" />
     <style is:inline set:html={fonts}></style>
     <script is:inline>
+      document.documentElement.dataset.js = 'true'
       try {
         const theme = localStorage.getItem("suzi:theme")
         if (theme === 'night' || (theme !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -61,69 +64,8 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
   </head>
   <body id="top" data-page={path} data-activity={config.studio || config.views ? config.classic + '/api/reader/activity' : undefined}
       class:list={{"article-page":article !== undefined}}>
-    <PageFrame {locale} {path} {classicPath} {article}><slot /></PageFrame>
+    <PageFrame {locale} {path} {classicPath}><slot /></PageFrame>
     <slot name="variants" />
-    <script>
-      import { trackPage } from '../scripts/analytics'
-      trackPage()
-      const button = document.querySelector<HTMLButtonElement>('#theme')!
-      const root = document.documentElement
-      const toggle = document.querySelector<HTMLButtonElement>('#nav-toggle')!
-      const nav = toggle.closest('nav')!
-      const groups = nav.querySelectorAll('details')
-      const links = document.getElementById('nav-links')!
-      toggle.hidden = false
-      function closeMenus() {
-        groups.forEach(group => { group.open = false })
-        toggle.setAttribute('aria-expanded','false')
-      }
-      toggle.addEventListener('click', () => {
-        const expand = toggle.getAttribute('aria-expanded') !== 'true'
-        closeMenus()
-        toggle.setAttribute('aria-expanded',String(expand))
-        if (expand) links.querySelector('a')?.focus()
-      })
-      document.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return
-        const active = event.target.closest('.mast details')
-        groups.forEach(group => { if (group !== active) group.open = false })
-        if (!links.contains(event.target) && !toggle.contains(event.target)) toggle.setAttribute('aria-expanded','false')
-      })
-      nav.addEventListener('focusout', event => {
-        if (event.relatedTarget instanceof Node && !nav.contains(event.relatedTarget)) closeMenus()
-      })
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') {
-          const opened = nav.querySelector('details[open]')
-          if (opened) {
-            opened.removeAttribute('open')
-            opened.querySelector('summary')?.focus()
-          } else if (toggle.getAttribute('aria-expanded') === 'true') {
-            closeMenus()
-            toggle.focus()
-          }
-          return
-        }
-        if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return
-        if (document.querySelector('dialog[open]')) return
-        event.preventDefault()
-        const search = document.querySelector<HTMLInputElement>('#q')
-        if (search) search.focus()
-        else location.assign(nav.querySelector<HTMLAnchorElement>('.search-link')!.href)
-      })
-      button.hidden = false
-      button.addEventListener('click', () => {
-        const update = () => {
-          const value = root.dataset.theme === 'night' ? 'day' : 'night'
-          root.dataset.theme = value
-          try { localStorage.setItem('suzi:theme', value) } catch { /* The toggle still works for this page. */ }
-        }
-        if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
-        const { left, top, width, height } = button.getBoundingClientRect()
-        root.style.setProperty('--toggle-x', left + width / 2 + 'px')
-        root.style.setProperty('--toggle-y', top + height / 2 + 'px')
-        document.startViewTransition(update)
-      })
-    </script>
+    <script src="../scripts/navigation.ts"></script>
   </body>
 </html>

@@ -1,14 +1,15 @@
 import { defineConfig } from 'astro/config'
-import { fileURLToPath } from 'node:url'
+import origin from './astro.origin.config.mjs'
 
 const verify = process.env.BLOG_STUDIO_VERIFY === '1'
 const port = verify ? 4332 : 4322
 const dir = verify ? './.cache/studio-verify' : './.cache/studio'
-const snapshot = fileURLToPath(new URL(dir + '/publication.json', import.meta.url))
 export default defineConfig({
   site: 'http://127.0.0.1:' + port,
-  i18n: { defaultLocale:'zh', locales:['zh','en','ja'], routing:{ prefixDefaultLocale:false } },
-  output: 'static',
+  srcDir: './live',
+  output: 'server',
+  adapter: origin.adapter,
+  image: origin.image,
   devToolbar: { enabled: false },
   server: { host: '127.0.0.1', port },
   publicDir: dir + '/public',
@@ -16,7 +17,6 @@ export default defineConfig({
   cacheDir: dir + '/vite',
   vite: {
     css: { postcss: { plugins: [] } },
-    resolve: { alias: [{ find: /^\.\/reader-snapshot$/, replacement: snapshot }] },
     server: {
       strictPort: true,
       // Publishing must not reload an open article or erase a guestbook draft.

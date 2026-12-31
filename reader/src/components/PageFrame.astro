@@ -1,19 +1,18 @@
 ---
 import Moon from './Moon.astro'
-import { config } from '../lib/site'
 import { lang, languages, locales, localPath, sections, text, type Locale } from '../lib/i18n'
 
+const { config } = Astro.locals.site
 interface Props {
   locale: Locale
   path: string
   classicPath: string
-  article?: number
 }
-const { locale, path, classicPath, article } = Astro.props
+const { locale, path, classicPath } = Astro.props
 const t = text[locale]
 ---
 <a class="skip" href="#main">{t.skip}</a>
-<header class="mast">
+<header class="mast" transition:persist={"mast-" + locale} transition:animate="none">
   <div class="wrap mast-inner">
     <a href={localPath(locale,'/')} class="brand" aria-label={t.home}><span class="mark"></span>Blog</a>
     <nav aria-label={t.navigation}>
@@ -32,7 +31,7 @@ const t = text[locale]
       <a class="icon search-link" href={localPath(locale,'/search/')} aria-current={path==='/search/'?'page':undefined} aria-label={t.search} title={t.search+' (Ctrl / ⌘ K)'} aria-keyshortcuts="Control+k Meta+k">
         <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
       </a>
-      <button id="theme" class="icon" type="button" aria-label={t.theme} hidden>
+      <button id="theme" class="icon" type="button" aria-label={t.theme}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true">
           <g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g>
           <path class="crescent" d="M21 14a9.3 9.3 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/>
@@ -44,18 +43,18 @@ const t = text[locale]
           {locales.map(code => <a href={path==='/404/' && code==='zh' ? '/404.html' : localPath(code,path)} lang={lang[code]} hreflang={lang[code]} aria-current={locale===code?'page':undefined}>{languages[code]}</a>)}
         </div>
       </details>
-      <button id="nav-toggle" aria-controls="nav-links" aria-label={t.navigation} aria-expanded="false" hidden>
+      <button id="nav-toggle" aria-controls="nav-links" aria-label={t.navigation} aria-expanded="false">
         <svg width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
       </button>
     </nav>
   </div>
-  {article && <div class="progress"></div>}
+  <div class="progress" aria-hidden="true"></div>
 </header>
 <main id="main" class="wrap"><slot /></main>
 <footer class="wrap foot">
   <Moon />
   <a href={config.settings.links.home} data-project="home" class="signature" aria-label={'Suzi Jay · '+t.mainSite}></a>
-  {!config.studio && <a class="studio-link" href={config.site.startsWith('https:') ? '/dashboard' : config.classic+'/dashboard'} aria-label={t.localAdmin} title={t.localAdmin}>
+  {!config.studio && <a class="studio-link" data-astro-reload href={config.site.startsWith('https:') ? '/dashboard' : config.classic+'/dashboard'} aria-label={t.localAdmin} title={t.localAdmin}>
     <svg width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7M17.5 3.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/>
     </svg>

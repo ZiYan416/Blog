@@ -16,11 +16,10 @@ export function versionTag(post: Pick<EditablePost, "id" | "updated_at">) {
   return '"' + post.id + ":" + post.updated_at + '"'
 }
 
-export function writeConflict(post: Pick<EditablePost, "id" | "updated_at" | "published">, headers: Headers, publish: boolean, withdraw: boolean) {
+export function writeConflict(post: Pick<EditablePost, "id" | "updated_at" | "published">, version: string | null, publish: boolean, withdraw: boolean) {
   if (post.published && !publish && !withdraw) {
     return { status: 409, error: "文章仍在公开。保存修订请使用草稿，撤下请单独确认。" }
   }
-  const version = headers.get("If-Match")
   if (!version) return { status: 428, error: "缺少文章版本，请重新打开编辑器。" }
   if (version !== versionTag(post)) return { status: 409, error: "文章已在其他页面更新，请保留改动并重新对照最新版本。" }
 }

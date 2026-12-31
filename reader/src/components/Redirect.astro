@@ -1,6 +1,6 @@
 ---
-import { config } from '../lib/site'
 import { lang, text, type Locale } from '../lib/i18n'
+const { config } = Astro.locals.site
 interface Props { to:string; locale:Locale }
 const { to, locale } = Astro.props
 ---

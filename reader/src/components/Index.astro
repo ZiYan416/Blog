@@ -1,11 +1,13 @@
 ---
-import { date, postsFor, years } from '../lib/site'
+import { date } from '../lib/site'
+import EmptyPosts from './EmptyPosts.astro'
 import Entries from './Entries.astro'
 import Shell from './Shell.astro'
 import Directory from './Directory.astro'
 
 import { localPath, tagName, text, countLabel, type Locale } from '../lib/i18n'
 
+const { postsFor, years } = Astro.locals.site
 interface Props { locale:Locale; history?:boolean; tag?: {slug:string;name:string} }
 const { tag, locale, history = false } = Astro.props
 const t = text[locale]
@@ -19,9 +21,9 @@ const groups = years.map(year => ({
 })).filter(group => group.posts.length)
 ---
 <Shell locale={locale} {title} path={path} classicPath={tag ? path : '/post'}>
-  <Directory title={title} count={countLabel(locale,visible.length)} icon={tag ? 'tags' : 'posts'}>
+  <Directory title={title} count={visible.length ? countLabel(locale,visible.length) : undefined} icon={tag ? 'tags' : 'posts'}>
     <div class="directory-links">
-      {!tag && !history && <a href={localPath(locale,'/archive/')}>
+      {!tag && !history && visible.length > 0 && <a href={localPath(locale,'/archive/')}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9m-9 4h4"/></svg>
         {t.history}
       </a>}
@@ -41,6 +43,7 @@ const groups = years.map(year => ({
       </nav>
     )}
   </Directory>
+  {!history && !tag && !visible.length && <EmptyPosts {locale} />}
   {history && !visible.length && <p class="empty">{t.noHistory}</p>}
   {groups.map(group => (
     <section class="archive" id={'year-'+group.year}>

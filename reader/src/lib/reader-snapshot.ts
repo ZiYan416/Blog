@@ -1,7 +1,17 @@
-import config from '../../.cache/site.json'
-import posts from '../../.cache/posts.json'
-import sections from '../../.cache/sections.json'
-import translations from '../../.cache/translations.json'
+import { readFileSync } from 'node:fs'
+import type { Publication } from './site'
 
-const snapshot = { config, posts, sections, translations }
-export default snapshot
+function snapshot<T>(file: string): T {
+  return JSON.parse(readFileSync('.cache/' + file + '.json', 'utf8'))
+}
+
+const publication = {
+  config: snapshot<Publication['config']>('site'),
+  posts: snapshot<Publication['posts']>('posts'),
+  sections: snapshot<Publication['sections']>('sections'),
+  translations: snapshot<Publication['translations']>('translations'),
+}
+
+export default function snapshotForRequest() {
+  return publication
+}

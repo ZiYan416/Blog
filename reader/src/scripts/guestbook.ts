@@ -1,9 +1,13 @@
 import type { GuestbookDraft, PublicMessage } from '../../../src/features/sections/guestbook'
 
-const book = document.querySelector<HTMLElement>('#book')
-if (book) init(book)
+import { onPage } from './page'
 
-function init(book: HTMLElement) {
+onPage(signal => {
+  const book = document.querySelector<HTMLElement>('#book')
+  if (book) init(book, signal)
+})
+
+function init(book: HTMLElement, signal: AbortSignal) {
   const labels = book.dataset
   const origin = labels.endpoint
   const endpoint = origin + '/api/reader/guestbook' + (labels.post ? '?post=' + labels.post : '')
@@ -32,7 +36,7 @@ function init(book: HTMLElement) {
     message.hidden = message.disabled = friend
     application.hidden = application.disabled = !friend
     const filters = friend ? '?intent=friend' : ''
-    if (location.search !== filters) history.replaceState(null,'',location.pathname + filters)
+    if (location.search !== filters) history.replaceState(history.state,'',location.pathname + filters)
     document.querySelectorAll<HTMLAnchorElement>('.languages a').forEach(link => link.search = filters)
   }
   if (!labels.post) mode(new URLSearchParams(location.search).get('intent') === 'friend')
@@ -74,13 +78,14 @@ function init(book: HTMLElement) {
     state.textContent = labels.loading!
     try {
       const res = await fetch(endpoint, {
-        credentials:'omit', signal:AbortSignal.timeout(10000),
+        credentials:'omit', signal:AbortSignal.any([signal, AbortSignal.timeout(10000)]),
       })
       if (!res.ok) throw new Error('HTTP ' + res.status)
       const data: PublicMessage[] = await res.json()
       thread.replaceChildren(...data.map(item => display(item)))
       state.textContent = data.length ? '' : labels.empty!
     } catch (error) {
+      if (signal.aborted) return
       console.error('读取留言失败', error)
       state.textContent = labels.error!
       retry.hidden = false
@@ -97,6 +102,7 @@ function init(book: HTMLElement) {
     frame?.remove()
     frame = undefined
   }
+  signal.addEventListener('abort', clear, { once: true })
   function openFrame() {
     if (!origin || !notice || !reload) return
     clear()
@@ -134,7 +140,7 @@ function init(book: HTMLElement) {
       dialog.close()
       if (event.data.approved) void loadMessages()
     }
-  })
+  }, { signal })
   form.addEventListener('submit', event => {
     event.preventDefault()
     const friend = !application.disabled

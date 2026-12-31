@@ -6,7 +6,6 @@ import { toggleFeaturedStatus } from '@/features/posts/actions'
 import { useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import { getErrorMessage } from '@/lib/errors'
-import { showReaderBuildNotice } from '@/features/admin/reader-build-notice'
 
 export function FeaturedToggle({ id, isFeatured, title }: { id: string; isFeatured: boolean; title?: string }) {
   const [loading, setLoading] = useState(false)
@@ -27,7 +26,6 @@ export function FeaturedToggle({ id, isFeatured, title }: { id: string; isFeatur
         title: !featured ? "已设为精选" : "已取消精选",
         description: !featured ? "文章将显示精选标记。" : "文章的精选标记已移除。",
       })
-      showReaderBuildNotice(result.readerBuild)
     } catch (error: unknown) {
       toast({
         title: "操作失败",

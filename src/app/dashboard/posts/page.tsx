@@ -16,8 +16,6 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   </>]))
   return <PostLibrary key={view} posts={posts} view={view} controls={controls}
     archiveAction={archives ? setPostArchive : undefined} reader={readerUrl("/")}>
-    <footer className="studio-tools">
-      <DashboardHeader isAdmin publishedPostIds={posts.flatMap(p => p.published && p.id ? [p.id] : [])} />
-    </footer>
+    <DashboardHeader isAdmin publishedPostIds={posts.flatMap(p => p.published && p.id ? [p.id] : [])} />
   </PostLibrary>
 }

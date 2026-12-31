@@ -1,7 +1,7 @@
 ---
-import { config } from '../lib/site'
 
 import { text, type Locale } from '../lib/i18n'
+const { config } = Astro.locals.site
 interface Props { id: number; locale:Locale }
 const { id, locale } = Astro.props
 const t = text[locale]
@@ -44,60 +44,65 @@ const panels = [
 </section>
 
 <script>
-  const section = document.querySelector<HTMLElement>('[data-interact]')!
-  const dialog = section.querySelector('dialog')!
-  const frame = dialog.querySelector<HTMLElement>('.frame')!
-  const message = dialog.querySelector<HTMLElement>('[role=status]')!
-  const heading = dialog.querySelector<HTMLElement>('#interaction-title')!
-  const classic = dialog.querySelector('a')!
-  let timeout: number
+  import { onPage } from '../scripts/page'
+  onPage(signal => {
+    if (!document.querySelector('[data-interact]')) return
+    const section = document.querySelector<HTMLElement>('[data-interact]')!
+    const dialog = section.querySelector('dialog')!
+    const frame = dialog.querySelector<HTMLElement>('.frame')!
+    const message = dialog.querySelector<HTMLElement>('[role=status]')!
+    const heading = dialog.querySelector<HTMLElement>('#interaction-title')!
+    const classic = dialog.querySelector('a')!
+    let timeout: number
 
-  function clearPanel() {
-    window.clearTimeout(timeout)
-    frame.replaceChildren()
-  }
-
-  function loadPanel() {
-    clearPanel()
-    const panel = dialog.dataset.panel!
-    const theme = document.documentElement.dataset.theme === 'day' ? 'day' : 'night'
-    message.hidden = false
-    message.textContent = section.dataset.wait!
-    const iframe = document.createElement('iframe')
-    iframe.title = heading.textContent!
-    iframe.allow = 'clipboard-write; web-share'
-    iframe.src = section.dataset.interact + '?panel=' + panel + '&theme=' + theme
-    iframe.addEventListener('load', () => {
-      if (!iframe.isConnected) return
+    function clearPanel() {
       window.clearTimeout(timeout)
-      message.hidden = true
-    }, { once: true })
-    timeout = window.setTimeout(() => {
-      message.textContent = section.dataset.slow!
-    }, 6000)
-    frame.append(iframe)
-  }
+      frame.replaceChildren()
+    }
 
-  if (typeof dialog.showModal === 'function') {
-    section.querySelector<HTMLElement>('.actions')!.hidden = false
-    section.querySelector<HTMLElement>('.fallback')!.hidden = true
-    section.querySelectorAll<HTMLButtonElement>('button[data-panel]').forEach(button => {
-      button.addEventListener('click', () => {
-        const panel = button.dataset.panel!
-        dialog.dataset.panel = panel
-        heading.textContent = button.textContent!.trim()
-        classic.hash = panel === 'comments' ? 'comments' : ''
-        dialog.showModal()
-        loadPanel()
+    signal.addEventListener('abort', clearPanel, { once:true })
+    function loadPanel() {
+      clearPanel()
+      const panel = dialog.dataset.panel!
+      const theme = document.documentElement.dataset.theme === 'day' ? 'day' : 'night'
+      message.hidden = false
+      message.textContent = section.dataset.wait!
+      const iframe = document.createElement('iframe')
+      iframe.title = heading.textContent!
+      iframe.allow = 'clipboard-write; web-share'
+      iframe.src = section.dataset.interact + '?panel=' + panel + '&theme=' + theme
+      iframe.addEventListener('load', () => {
+        if (!iframe.isConnected) return
+        window.clearTimeout(timeout)
+        message.hidden = true
+      }, { once: true })
+      timeout = window.setTimeout(() => {
+        message.textContent = section.dataset.slow!
+      }, 6000)
+      frame.append(iframe)
+    }
+
+    if (typeof dialog.showModal === 'function') {
+      section.querySelector<HTMLElement>('.actions')!.hidden = false
+      section.querySelector<HTMLElement>('.fallback')!.hidden = true
+      section.querySelectorAll<HTMLButtonElement>('button[data-panel]').forEach(button => {
+        button.addEventListener('click', () => {
+          const panel = button.dataset.panel!
+          dialog.dataset.panel = panel
+          heading.textContent = button.textContent!.trim()
+          classic.hash = panel === 'comments' ? 'comments' : ''
+          dialog.showModal()
+          loadPanel()
+        })
       })
-    })
-    dialog.querySelector('.retry')!.addEventListener('click', loadPanel)
-    dialog.querySelector('.close')!.addEventListener('click', () => dialog.close())
-    dialog.addEventListener('click', event => {
-      if (event.target === dialog) dialog.close()
-    })
-    dialog.addEventListener('close', clearPanel)
-  }
+      dialog.querySelector('.retry')!.addEventListener('click', loadPanel)
+      dialog.querySelector('.close')!.addEventListener('click', () => dialog.close())
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) dialog.close()
+      })
+      dialog.addEventListener('close', clearPanel)
+    }
+  })
 </script>
 
 <style>

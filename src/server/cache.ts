@@ -1,16 +1,21 @@
 import "server-only"
 
 import { revalidatePath, revalidateTag } from "next/cache"
-import { requestReaderBuild } from "@/server/reader-build"
 
-export async function invalidatePublishedPosts(affectsReader: boolean) {
-  revalidateTag("posts", { expire: 0 })
-  revalidateTag("tags", { expire: 0 })
-  revalidatePath("/sitemap.xml")
-  if (affectsReader) return requestReaderBuild()
+export type PublicationChange = "posts" | "sections" | "settings"
+
+// Call only after committing a public change. The reading site uses the same
+// data tags, while its independent edge cache expires within one short window.
+export function publicationChanged(kind: PublicationChange) {
+  revalidateTag(kind, { expire: 0 })
+  if (kind === "posts") {
+    revalidateTag("tags", { expire: 0 })
+    revalidatePath("/post")
+    revalidatePath("/tag")
+    revalidatePath("/sitemap.xml")
+  }
 }
 
 export function invalidatePublishedComments() {
-  // The next guestbook read must reflect moderation and newly approved replies.
   revalidateTag("comments", { expire: 0 })
 }

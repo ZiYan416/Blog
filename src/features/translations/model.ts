@@ -1,5 +1,4 @@
 import { z } from "zod"
-import type { ReaderBuildResult } from "@/server/reader-build"
 import type { getTranslationState, Translation } from "@/server/translations"
 
 const identity = {
@@ -37,5 +36,5 @@ export type TranslationState = NonNullable<Awaited<ReturnType<typeof getTranslat
 export type TranslationResult =
   | { ok: false; error: string }
   | { ok: true; type: "save"; translation: Translation }
-  | { ok: true; type: "publish"; translation: Translation; readerBuild?: ReaderBuildResult }
-  | { ok: true; type: "withdraw"; readerBuild?: ReaderBuildResult }
+  | { ok: true; type: "publish"; translation: Translation }
+  | { ok: true; type: "withdraw" }
