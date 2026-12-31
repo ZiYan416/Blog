@@ -7,7 +7,7 @@ import { mergeWorkingCopies } from "./posts"
 export async function loadStudioPosts() {
   const { db, user } = await studioSession()
   const withArchives = await supportsPostArchives()
-  const columns = "id, title, public_id, published, updated_at, view_count"
+  const columns = "id, title, slug, featured, public_id, published, updated_at, view_count"
   const [posts, copies, comments] = await Promise.all([
     withArchives
       ? db.from("posts").select(`${columns}, archived` as const).order("updated_at", { ascending: false })
@@ -21,5 +21,5 @@ export async function loadStudioPosts() {
   const rows = mergeWorkingCopies(posts.data.map(post => ({
     ...post, views: post.view_count, comments: totals.get(post.public_id) ?? 0,
   })), copies.data)
-  return { posts: rows, archives: withArchives }
+  return { posts: rows, archives: withArchives, records: posts.data }
 }

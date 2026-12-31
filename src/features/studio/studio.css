@@ -328,6 +328,12 @@
 
 .studio-entry { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
 .studio-entry .studio-line { flex: 1; min-width: 0; border: 0; }
+.studio-entry :is(.studio-feature,.studio-delete) {
+  display: grid; place-items: center; width: 38px; height: 42px; color: var(--muted-ink);
+}
+.studio-entry .studio-feature:is(:hover,.is-featured) { color: var(--rust); }
+.studio-entry .studio-delete:hover { color: #b64e3a; }
+.dark .studio-entry .studio-delete:hover { color: #f28c78; }
 .studio-archive, .studio-select { min-width: 38px; min-height: 42px; display: grid; place-items: center; cursor: pointer; color: var(--muted-ink); }
 .studio-select input { width: 17px; height: 17px; accent-color: var(--rust); }
 .studio-archive:hover, .studio-batch:hover, .studio-selection button:hover, .studio-history a { color: var(--rust); }
@@ -340,6 +346,9 @@
 .studio-selection button:nth-child(2) { color: var(--rust); }
 .studio-selection button:disabled, .studio-entry button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 640px) {
+  .studio-entry[data-actions=true] { flex-wrap: wrap; justify-content: flex-end; }
+  .studio-entry[data-actions=true] .studio-line { flex-basis: 100%; }
+  .studio-entry[data-actions=true] > button { margin-bottom: 4px; min-width: 40px; }
   .studio-entry .studio-archive { align-self: flex-end; margin-bottom: 4px; min-width: 34px; }
   .studio-entry .studio-select { min-width: 30px; justify-content: start; }
 }

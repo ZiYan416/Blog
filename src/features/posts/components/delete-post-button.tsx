@@ -23,10 +23,12 @@ export function DeletePostButton({
   slug,
   title,
   onDeleted,
+  studio = false,
 }: {
   slug: string
   title: string
   onDeleted?: () => void
+  studio?: boolean
 }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [open, setOpen] = useState(false);
@@ -36,7 +38,7 @@ export function DeletePostButton({
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/posts/${slug}/delete`, {
+      const res = await fetch(`/api/posts/${encodeURIComponent(slug)}/delete`, {
         method: "DELETE",
       });
 
@@ -94,7 +96,8 @@ export function DeletePostButton({
           variant="ghost"
           size="icon"
           aria-label={`删除文章：${title}`}
-          className="w-10 h-10 rounded-full bg-white/90 dark:bg-black/90 backdrop-blur-md shadow-sm hover:scale-110 transition-all text-red-500 hover:text-red-600 hover:bg-white dark:hover:bg-black"
+          title="删除文章"
+          className={studio ? "studio-delete" : "w-10 h-10 rounded-full bg-white/90 dark:bg-black/90 backdrop-blur-md shadow-sm hover:scale-110 transition-all text-red-500 hover:text-red-600 hover:bg-white dark:hover:bg-black"}
         >
           <Trash2 className="w-4 h-4" />
         </Button>

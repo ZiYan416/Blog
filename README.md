@@ -29,7 +29,7 @@
 
 ## 🖥️ 在线体验 (Live Preview)
 
-**[Suzi Jay 阅读站](https://blog.suzijay.com/)** · [全部文章](https://blog.suzijay.com/post/) · [历史归档](https://blog.suzijay.com/archive/) · [经典版](https://classic.suzijay.com/) · [维护指南](docs/MAINTENANCE.md)
+**[Suzi Jay 阅读站](https://blog.suzijay.com/)** · [全部文章](https://blog.suzijay.com/post/) · [历史归档](https://blog.suzijay.com/archive/) · [经典版](https://classic.suzijay.com/) · [站长登录](https://blog.suzijay.com/dashboard) · [维护指南](docs/MAINTENANCE.md)
 
 在线站点可体验首页、文章阅读、响应式布局及深浅色主题。交互演示与实现详解：[圆形扩散主题切换（含动图）](https://www.lunalbl.com/post/100022)。后台编辑和管理功能需在自己的部署中体验，不提供公开管理账号。
 

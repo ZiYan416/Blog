@@ -11,7 +11,7 @@ export const text = {
   zh: {
     message:'想说的话', siteName:'站点名称', siteUrl:'站点网址', siteDescription:'一句话简介', confirm:'确认留言', preview:'预览留言', cancelReply:'取消回复',
     pending:'留言已提交，审核通过后公开显示。', sent:'留言已发布，稍后会出现在这里。', needJs:'留言需要开启 JavaScript。', invalidSite:'请填写有效的 HTTPS 网站地址。',
-    writing:'写作', description:'Suzi Jay 的技术文章、开发笔记和生活随笔。', skip:'跳到正文', home:'博客首页',
+    blogTitle:'suzijay的博客', description:'Suzi Jay 的技术文章、开发笔记和生活随笔。', skip:'跳到正文', home:'博客首页',
     navigation:'主导航', posts:'文章', notes:'碎片', gallery:'相册', friends:'友人', guestbook:'留言簿',
     more:'更多', mainSite:'个人主页', images:'图床', status:'状态监控', language:'切换语言', theme:'切换深浅色',
     classic:'经典版', top:'回到顶部', illustration:'一只猫坐在书上，和望远镜一起仰望月牙。',
@@ -37,7 +37,7 @@ export const text = {
   en: {
     message:'Your message', siteName:'Site name', siteUrl:'Site URL', siteDescription:'Short description', confirm:'Review message', preview:'Preview message', cancelReply:'Cancel reply',
     pending:'Submitted for review.', sent:'Published. Your message will appear shortly.', needJs:'Enable JavaScript to use the guestbook.', invalidSite:'Enter a valid HTTPS website address.',
-    writing:'Writing', description:'Technical articles, development notes and personal essays by Suzi Jay.', skip:'Skip to content', home:'Blog home',
+    blogTitle:'suzijay’s blog', description:'Technical articles, development notes and personal essays by Suzi Jay.', skip:'Skip to content', home:'Blog home',
     navigation:'Navigation', posts:'Posts', notes:'Notes', gallery:'Gallery', friends:'Friends', guestbook:'Guestbook',
     more:'More', mainSite:'Personal site', images:'Image hosting', status:'Status', language:'Language', theme:'Switch theme',
     classic:'Classic', top:'Back to top', illustration:'A cat sits on a stack of books beside a telescope, looking up at the crescent moon.',
@@ -63,7 +63,7 @@ export const text = {
   ja: {
     message:'メッセージ', siteName:'サイト名', siteUrl:'URL', siteDescription:'ひとこと紹介', confirm:'内容を確認', preview:'プレビュー', cancelReply:'返信をやめる',
     pending:'送信しました。承認後に公開されます。', sent:'公開しました。まもなく反映されます。', needJs:'ゲストブックには JavaScript が必要です。', invalidSite:'有効な HTTPS の URL を入力してください。',
-    writing:'ブログ', description:'Suzi Jay の技術記事、開発メモ、日々の随筆。', skip:'本文へ', home:'ブログのホーム',
+    blogTitle:'suzijayのブログ', description:'Suzi Jay の技術記事、開発メモ、日々の随筆。', skip:'本文へ', home:'ブログのホーム',
     navigation:'メニュー', posts:'記事', notes:'ひとこと', gallery:'写真', friends:'友人', guestbook:'ゲストブック',
     more:'その他', mainSite:'ホームページ', images:'画像ホスティング', status:'稼働状況', language:'言語を選択', theme:'テーマを切り替える',
     classic:'旧版', top:'ページ上部へ', illustration:'本の上に座り、望遠鏡の隣で三日月を見上げる猫。',

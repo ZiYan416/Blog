@@ -31,7 +31,7 @@ export function getSafeRedirectPath(
 
     const path = `${url.pathname}${url.search}${url.hash}`;
 
-    if (path.startsWith("/auth/callback") || path.startsWith("/auth/success")) {
+    if (path.startsWith("//") || path.startsWith("/auth/callback") || path.startsWith("/auth/success")) {
       return fallback;
     }
 
@@ -39,6 +39,15 @@ export function getSafeRedirectPath(
   } catch {
     return fallback;
   }
+}
+
+export function isStudioPath(path: string) {
+  return /^\/(?:dashboard|admin)(?:[/?#]|$)/.test(path);
+}
+
+export function studioDestination(value: string | null | undefined) {
+  const path = getSafeRedirectPath(value);
+  return isStudioPath(path) ? path : DEFAULT_AUTH_REDIRECT;
 }
 
 export function getAuthDisplayName(user: Pick<User, "email" | "user_metadata"> | null | undefined) {

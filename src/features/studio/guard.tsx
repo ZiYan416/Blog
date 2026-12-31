@@ -14,7 +14,7 @@ export const studioSession = cache(async () => {
     return { db, user }
   } catch (error) {
     if (!(error instanceof AccessError)) throw error
-    redirect(error.status === 401 ? getLoginRedirect("/dashboard") : "/profile")
+    redirect(getLoginRedirect("/dashboard"))
   }
 })
 

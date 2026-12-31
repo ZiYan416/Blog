@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
 import { createClient } from "@/lib/supabase/client";
 import { getErrorMessage } from "@/lib/errors";
+import { isStudioPath } from "@/lib/auth";
 
 interface SignOutButtonProps {
   className?: string;
@@ -25,11 +26,12 @@ export function SignOutButton({ className, variant = "ghost" }: SignOutButtonPro
 
       // 1. 先在客户端注销，触发 onAuthStateChange 事件以同步更新 UI (如 Navbar)
       // 使用 Promise.allSettled 确保即使客户端注销失败（如网络问题），也继续执行服务端注销
-      await Promise.allSettled([supabase.auth.signOut()]);
+      const studio = isStudioPath(window.location.pathname);
+      await Promise.allSettled([supabase.auth.signOut({ scope: studio ? "local" : "global" })]);
 
       // 2. 调用 Server Action 彻底清除服务端 Cookies
       // 注意：actions.ts 中的 signOutAction 已移除 redirect("/login")，避免强制跳转
-      await signOutAction();
+      await signOutAction(studio);
 
       // 3. 智能重定向逻辑
       const currentPath = window.location.pathname;

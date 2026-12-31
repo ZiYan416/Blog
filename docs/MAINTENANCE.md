@@ -8,8 +8,8 @@
 
 | 要做的事 | 入口 |
 | --- | --- |
-| 写作、发布、整理栏目、审核留言、查看统计 | [管理台](https://classic.suzijay.com/dashboard)。日常更新内容无需提交代码。发布后检查阅读站重建结果。 |
-| 归档或恢复 | [文章列表](https://classic.suzijay.com/dashboard/posts)。[历史归档](https://blog.suzijay.com/archive/) 保留公开链接，停止公开须单独撤下。 |
+| 写作、发布、整理栏目、审核留言、查看统计 | [管理台](https://blog.suzijay.com/dashboard)。日常更新内容无需提交代码。发布后检查阅读站重建结果。 |
+| 归档或恢复 | [文章列表](https://blog.suzijay.com/dashboard/posts)。[历史归档](https://blog.suzijay.com/archive/) 保留公开链接，停止公开须单独撤下。 |
 | 修改读者界面、静态内容或搜索 | `reader/`，见[构建与检查](reader.md#本地运行) |
 | 修改经典版、管理台、登录或评论接口 | `src/`，见[模块边界](architecture.md) |
 | 修改表结构、数据库函数或权限 | `supabase/migrations/` 和数据库测试。先验证隔离库和备份恢复，再按迁移版本升级。 |

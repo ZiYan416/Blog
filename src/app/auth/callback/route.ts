@@ -2,7 +2,8 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { getAuthAvatarUrl, getAuthDisplayName, getSafeRedirectPath } from '@/lib/auth'
+import { getAuthAvatarUrl, getAuthDisplayName, getSafeRedirectPath, isStudioPath } from '@/lib/auth'
+import { readerOrigin } from '@/lib/reader-url'
 
 async function syncOAuthProfile(supabase: SupabaseClient, user: User) {
   const displayName = getAuthDisplayName(user)
@@ -52,17 +53,21 @@ async function syncOAuthProfile(supabase: SupabaseClient, user: User) {
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl
+  const { searchParams } = request.nextUrl
+  const origin = request.headers.get('x-suzijay-studio') === '1' && process.env.NEXT_PUBLIC_READER_URL
+    ? readerOrigin(process.env.NEXT_PUBLIC_READER_URL)
+    : request.nextUrl.origin
   const code = searchParams.get('code')
   const next = getSafeRedirectPath(searchParams.get('next'))
   const error = searchParams.get('error')
-
-  // Handle OAuth error
-  if (error) {
-    return NextResponse.redirect(
-      `${origin}/auth/success?error=${encodeURIComponent(error)}`
-    )
+  const failedLogin = (message: string) => {
+    const url = new URL(isStudioPath(next) ? '/auth/login' : '/auth/success', origin)
+    if (isStudioPath(next)) url.searchParams.set('next', next)
+    url.searchParams.set('error', isStudioPath(next) ? 'signin' : message)
+    return NextResponse.redirect(url)
   }
+
+  if (error) return failedLogin(error)
 
   if (code) {
     const cookieStore = await cookies()
@@ -86,17 +91,13 @@ export async function GET(request: NextRequest) {
 
     const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
 
-    if (exchangeError) {
-      return NextResponse.redirect(
-        `${origin}/auth/success?error=${encodeURIComponent(exchangeError.message)}`
-      )
-    }
+    if (exchangeError) return failedLogin(exchangeError.message)
 
     const displayName = data.user
       ? await syncOAuthProfile(supabase, data.user)
       : '用户'
 
-    if (next.startsWith('/auth/reset-password')) {
+    if (isStudioPath(next) || next.startsWith('/auth/reset-password')) {
       return NextResponse.redirect(new URL(next, origin))
     }
 
@@ -107,6 +108,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(successUrl)
   }
 
-  // No code provided - redirect to home
+  if (isStudioPath(next)) return failedLogin('登录链接已失效')
   return NextResponse.redirect(`${origin}/`)
 }

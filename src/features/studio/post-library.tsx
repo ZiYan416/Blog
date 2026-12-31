@@ -8,14 +8,15 @@ import { archiveLimit, type ArchiveAction } from "./archive"
 import { PostLine } from "./home"
 import type { StudioPost } from "./posts"
 
-export function PostLibrary({ posts, reader, view, archiveAction, children }: {
+export function PostLibrary({ posts, reader, view, archiveAction, controls, children }: {
   posts: StudioPost[]
   reader: string | null
   view?: string
   archiveAction?: ArchiveAction
+  controls?: Record<string, React.ReactNode>
   children?: React.ReactNode
 }) {
-  const [filter, setFilter] = useState(view === "drafts" || (archiveAction && view === "history") ? view : "all")
+  const [filter, setFilter] = useState(view === "drafts" || view === "public" || (archiveAction && view === "history") ? view : "all")
   const [search, setSearch] = useState("")
   const [selection, setSelection] = useState<string[] | null>(null)
   const [busy, startTransition] = useTransition()
@@ -95,7 +96,7 @@ export function PostLibrary({ posts, reader, view, archiveAction, children }: {
       {visible.map(post => {
         const { id, archived } = post
         const action = (archived ? "恢复" : "归档") + "《" + post.title + "》"
-        return <div key={id ?? "new"} className="studio-entry">
+        return <div key={id ?? "new"} className="studio-entry" data-actions={!!controls && !!id && !selection}>
           {selection && id && eligible.includes(id) &&
             <label className="studio-select">
               <input type="checkbox" aria-label={"选择《" + post.title + "》"} checked={selection.includes(id)}
@@ -103,6 +104,7 @@ export function PostLibrary({ posts, reader, view, archiveAction, children }: {
                 onChange={e => setSelection(e.target.checked ? [...selection, id] : selection.filter(value => value !== id))} />
             </label>}
           <PostLine post={post} reader={reader} showStats />
+          {!selection && id && controls?.[id]}
           {archiveAction && !selection && post.published && id &&
             <button type="button" className="studio-archive" title={action} aria-label={action}
               disabled={busy} onClick={() => move([id], !archived, post.title)}>

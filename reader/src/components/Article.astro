@@ -35,7 +35,7 @@ const schema = JSON.stringify({
   author:{'@type':'Person',name:'Suzi Jay',url:config.settings.links.home},
 }).replaceAll('<','\\u003c')
 ---
-<Shell title={post.title+' · Suzi Jay'} description={post.excerpt || post.title} path={path} locale={locale} article={post.public_id} cover={cover}>
+<Shell title={post.title} description={post.excerpt || post.title} path={path} locale={locale} article={post.public_id} cover={cover}>
   <script is:inline type="application/ld+json" set:html={schema}></script>
   <div class:list={['reading', {'with-toc':chapters.length > 0}]}>
     <header class="story">

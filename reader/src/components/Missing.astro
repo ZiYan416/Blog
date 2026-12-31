@@ -6,7 +6,7 @@ import { locales, text, type Locale } from '../lib/i18n'
 
 interface Props { locale: Locale }
 const { locale } = Astro.props
-const title = (code:Locale) => '404 · '+text[code].missingTitle+' · Suzi Jay'
+const title = (code:Locale) => '404 · '+text[code].missingTitle
 const path = '/404/'
 ---
 <Shell {locale} {path} classicPath="/" title={title(locale)} noindex>
@@ -14,7 +14,7 @@ const path = '/404/'
   <Fragment slot="variants">
     {locale === 'zh' && <>
       {locales.filter(code => code !== 'zh').map(code => (
-        <template id={'missing-'+code} data-title={title(code)}>
+        <template id={'missing-'+code} data-title={title(code)+' · '+text[code].blogTitle}>
           <PageFrame locale={code} {path} classicPath="/">
             <MissingContent locale={code} />
           </PageFrame>
