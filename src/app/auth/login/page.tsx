@@ -3,10 +3,11 @@ import { createClient } from "@/lib/supabase/server"
 import { AccessError, requireAdmin } from "@/lib/server-auth"
 import { studioDestination } from "@/lib/auth"
 import { readerUrl } from "@/lib/reader-url"
+import { blogTitle } from "@/features/reader/titles"
 import { StudioLogin } from "@/features/studio/studio-login"
 
 export const metadata = {
-  title: { absolute: "站长登录 · suzijay的博客" },
+  title: { absolute: `站长登录 · ${blogTitle.zh}` },
   robots: { index: false, follow: false },
 }
 

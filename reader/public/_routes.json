@@ -3,6 +3,7 @@
   "include": ["/*"],
   "exclude": [
     "/blog-512.png", "/blog-mark.svg", "/blog-touch.png", "/blog.webmanifest",
+    "/en/blog.webmanifest", "/ja/blog.webmanifest",
     "/moon.webp", "/moonwatcher.webp", "/signature.svg", "/suzi-jay.svg",
     "/link-icons/*", "/robots.txt", "/fonts/latin.woff2", "/fonts/InstrumentSerif-Italic.woff2",
     "/fonts/navigation.woff2", "/fonts/reading.woff2", "/fonts/OFL.txt", "/fonts/WenKai-OFL.txt"

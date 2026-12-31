@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { useState, useSyncExternalStore, type FormEvent } from "react"
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Github } from "lucide-react"
+import { blogTitle } from "@/features/reader/titles"
 import { Logo } from "@/components/ui/logo"
 import { buildAuthCallbackUrl } from "@/lib/auth"
 import { createClient } from "@/lib/supabase/client"
@@ -86,7 +87,7 @@ export function StudioLogin({ reader, next, denied, failed }: LoginProps) {
   return (
     <div className="studio studio-login">
       <header>
-        <a className="studio-brand" href={reader} aria-label="suzijay的博客">
+        <a className="studio-brand" href={reader} aria-label={blogTitle.zh}>
           <Logo className="studio-mark" />Blog
         </a>
         <a className="login-return" href={reader}><ArrowLeft size={15} />返回博客</a>

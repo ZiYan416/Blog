@@ -21,7 +21,8 @@ afterEach(() => {
 
 describe("studio on the reader domain", () => {
   it("serves shared assets directly and routes reader and studio paths", () => {
-    for (const path of ["/moon.webp", "/fonts/latin.woff2", "/blog-mark.svg", "/link-icons/github.com.png"]) {
+    for (const path of ["/moon.webp", "/fonts/latin.woff2", "/blog-mark.svg", "/link-icons/github.com.png",
+      "/blog.webmanifest", "/en/blog.webmanifest", "/ja/blog.webmanifest"]) {
       expect(routed(path), path).toBe(false)
     }
     for (const path of ["/", "/post/100024", "/archive/", "/_media/cover/digest", "/dashboard", "/dashboard/posts", "/admin/sections", "/admin/posts/new",

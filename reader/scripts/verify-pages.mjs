@@ -30,9 +30,22 @@ async function check(path, expected = 200) {
   return doc
 }
 
-for (const locale of ['', '/en', '/ja']) {
+const titles = { '': 'Suzi Jay的博客', '/en': 'Suzi Jay’s Blog', '/ja': 'Suzi Jayのブログ' }
+for (const [locale, title] of Object.entries(titles)) {
   for (const path of ['/', '/post/', '/tag/', '/tag/dev', '/search/']) {
     const doc = await check(locale + path)
+    if (path === '/') {
+      assert.equal(doc.title, title)
+      assert.equal(doc.querySelector('meta[property="og:title"]').content, title)
+      assert.equal(doc.querySelector('meta[property="og:site_name"]').content, title)
+      const manifestPath = doc.querySelector('link[rel="manifest"]').getAttribute('href')
+      const manifest = JSON.parse(await readFile('dist' + manifestPath, 'utf8'))
+      assert.equal(manifest.lang, doc.documentElement.lang)
+      assert.equal(manifest.name, title)
+      const quote = doc.querySelector('.intro blockquote')
+      assert.equal(quote.textContent, data.config.settings[locale.slice(1) || 'zh'].bio)
+      assert.equal(quote.querySelector('a').href, 'https://github.com/ZiYan416')
+    }
     assert(!doc.querySelector('[data-id="100002"]'))
     assert(!doc.querySelector('a[href$="/tag/older"]'))
   }
@@ -40,6 +53,7 @@ for (const locale of ['', '/en', '/ja']) {
   assert(history.querySelector('[data-id="100002"]'))
   assert(!history.querySelector('[data-id="100001"]'))
   const article = await check(locale + '/post/100002')
+  assert.equal(article.title, '一篇旧文 · ' + title)
   assert(article.querySelector('#content').textContent.includes('旧文正文'))
   assert.equal(article.querySelector('.story .back').getAttribute('href'), locale + '/archive/')
   const redirect = await render(locale + '/post/older', data)

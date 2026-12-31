@@ -22,7 +22,12 @@ const title = Astro.props.title ? Astro.props.title+' · '+t.blogTitle : t.blogT
 const fallback = article !== undefined && !hasVersion(locale, article)
 const canonical = config.site + localPath(fallback ? 'zh' : locale, path)
 const alternatives = locales.filter(code => article === undefined || hasVersion(code,article))
-const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + ';font-weight:400;font-display:swap;src:url(' + file + ') format("woff2")}').join('')
+const fonts = config.fonts.map((file, i) => {
+  // The live reading subset only contains Han characters. Emoji and punctuation
+  // in a greeting should fall through to the device font without fetching it.
+  const range = file === '/fonts/reading.woff2' ? 'unicode-range:U+4E00-9FFF;' : ''
+  return '@font-face{font-family:Wen' + i + ';font-weight:400;font-display:swap;' + range + 'src:url(' + file + ') format("woff2")}'
+}).join('')
 ---
 <!DOCTYPE html>
 <html lang={lang[locale]} data-theme="day" transition:animate="none">
@@ -35,6 +40,7 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     {fallback && <meta name="robots" content="noindex,follow" />}
     {!noindex && !fallback && alternatives.map(code => <link rel="alternate" hreflang={lang[code]} href={config.site + localPath(code,path)} />)}
+    <meta property="og:site_name" content={t.blogTitle} />
     <meta property="og:title" content={title} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:url" content={canonical} />
@@ -49,7 +55,7 @@ const fonts = config.fonts.map((file, i) => '@font-face{font-family:Wen' + i + '
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/blog-mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/blog-touch.png" />
-    <link rel="manifest" href="/blog.webmanifest" />
+    <link rel="manifest" href={localPath(locale,'/blog.webmanifest')} />
     <link rel="preload" as="font" type="font/woff2" href={config.fonts[0]} crossorigin="anonymous" />
     <style is:inline set:html={fonts}></style>
     <script is:inline>
