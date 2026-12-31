@@ -11,7 +11,7 @@ const t = text[locale]
 const posts = postsFor(locale)
 const search = locale === 'zh' ? config.search : config.searches[locale]
 ---
-<Shell locale={locale} title={t.search+' · Suzi Jay'} path="/search/" noindex>
+<Shell locale={locale} title={t.search} path="/search/" noindex>
   <Directory title={t.search} icon="search" />
   <section id="index" data-search={search} data-count={t.count} data-loading={t.loading} data-error={t.failed}>
     <div class="filters" hidden>

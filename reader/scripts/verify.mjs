@@ -8,6 +8,10 @@ const { site, classic, views, search, searches, fonts, enabled, preview, setting
 const sections = JSON.parse(await readFile('.cache/sections.json', 'utf8'))
 const output = preview ? '.cache/demo' : 'dist'
 assert.equal(studio, '', '常规静态站不能连接本机演示管理台')
+for (const entry of ['_worker.js', '_routes.json']) {
+  assert.equal(await readFile(output + '/' + entry, 'utf8'), await readFile('public/' + entry, 'utf8'),
+    '阅读站未正确打包管理台路由 ' + entry)
+}
 if (preview) assert(!enabled && ['localhost','127.0.0.1'].includes(new URL(site).hostname), '禁止发布栏目样例')
 const locales = [
   { lang: 'zh-CN', prefix: '', published: posts, index: search },
@@ -24,6 +28,7 @@ const expected = []
 const tags = new Set(posts.filter(post => !post.archived).flatMap(post => post.tags.map(tag => tag.slug)))
 const images = new Set()
 const icons = new Set()
+const blogTitles = { 'zh-CN': 'suzijay的博客', en: 'suzijay’s blog', ja: 'suzijayのブログ' }
 let imageCount = 0
 
 function verifyAnalytics(doc, path) {
@@ -78,6 +83,7 @@ async function verifyArticle(post, lang, prefix, fallback) {
   assert.equal(/\bnoindex\b/i.test(robots), fallback, path + ' 索引策略不正确')
   const contentLang = fallback ? 'zh-CN' : lang
   const title = doc.querySelector('.story h1')
+  assert.equal(doc.title, post.title + ' · ' + blogTitles[lang], path + ' 标签页应保留文章标题')
   assert(doc.querySelector('.back[href="'+prefix+(post.archived ? '/archive/' : '/post/')+'"]'), path + ' 返回目录不正确')
   assert.equal(title?.textContent, post.title, path + ' 文章标题不正确')
   assert.equal(title.lang, contentLang, path + ' 标题语言不正确')
@@ -153,6 +159,10 @@ for (const { lang, prefix, published, index } of locales) {
   const items = all.filter(post => !post.archived)
   const historical = all.filter(post => post.archived)
   const home = await page(prefix + '/', lang)
+  assert.equal(home.title, blogTitles[lang], lang + ' 首页标签页标题不正确')
+  assert.equal(home.querySelector('meta[property="og:title"]')?.content, home.title, lang + ' 首页分享标题不正确')
+  assert.equal(home.querySelector('.studio-link')?.getAttribute('href'),
+    site.startsWith('https:') ? '/dashboard' : classic + '/dashboard', lang + ' 缺少站长入口')
   const intro = settings[lang === 'zh-CN' ? 'zh' : lang]
   for (const [key, selector] of [['greeting', 'h1'], ['byline', '.byline'], ['bio', '.bio']]) {
     const actual = home.querySelector('.intro ' + selector)?.textContent

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isStudioPath } from "./auth";
 
 export interface ManagedUser {
   id: string;
@@ -20,7 +21,8 @@ interface CommentOwner {
 const COMMENT_COUNT_PAGE_SIZE = 1000;
 
 export function getLoginRedirect(path: string) {
-  return `/?next=${encodeURIComponent(path)}`;
+  const login = isStudioPath(path) ? "/auth/login" : "/";
+  return `${login}?next=${encodeURIComponent(path)}`;
 }
 
 export async function getCommentCountsByUser(supabase: SupabaseClient) {

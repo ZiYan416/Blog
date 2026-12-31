@@ -41,6 +41,7 @@ export async function toggleFeaturedStatus(id: string, currentStatus: boolean) {
 
   revalidatePath('/')
   revalidatePath('/post')
+  revalidatePath('/dashboard/posts')
   const readerBuild = await invalidatePublishedPosts(post.published)
   return { success: true, readerBuild }
 }

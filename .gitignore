@@ -21,6 +21,7 @@
 /out/
 
 # Astro reader build output, generated content and media
+/.wrangler/
 /reader/.astro/
 /reader/dist/
 /reader/.cache/

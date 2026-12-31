@@ -5,13 +5,20 @@
 | 站点 | 本地地址 | 正式域名 | 职责 |
 | --- | --- | --- | --- |
 | Astro 阅读站 | [localhost:4321](http://localhost:4321) | `blog.suzijay.com` | 文章、标签、搜索、字体和正文配图 |
-| Next.js 经典版 | [localhost:3000](http://localhost:3000) | `classic.suzijay.com` | 原版前台、写作后台、登录、评论、分享、赞赏和计数 |
+| Next.js 管理台 | [localhost:3000/dashboard](http://localhost:3000/dashboard) | [blog.suzijay.com/dashboard](https://blog.suzijay.com/dashboard) | 站长登录、写作、发布和站点管理 |
+| Next.js 经典版 | [localhost:3000](http://localhost:3000) | `classic.suzijay.com` | 原版前台、读者登录、评论、分享、赞赏和计数 |
 
 `suzijay.com` 和 `www.suzijay.com` 留给 Lunar。图床入口和文章图片存储单独配置。
 
+## 站长登录
+
+从阅读站页脚的钢笔图标进入[管理台](https://blog.suzijay.com/dashboard)。第一次进入新域名需要用已有站长账号登录。打开文章修改、栏目管理或统计的链接时，登录后回到原页面。留言账号没有管理权限，可以点「切换账号」。经典版的读者登录与站长登录各用自己的浏览器会话。
+
+正式环境由 [Pages 路由](../reader/public/_routes.json) 将后台、登录、管理接口和所需资源交给 [Pages Worker](../reader/public/_worker.js)。它只在配置的阅读站源地址上转发给 Vercel，保留浏览器的原始来源。Next.js 和 Supabase 仍检查登录状态与管理权限。首页、文章、搜索和图片由 Pages 静态提供。单独运行 Astro 预览不会执行 Worker，本地请用表中的 Next.js 地址访问管理台。
+
 ## 归档和恢复
 
-在 [管理台文章列表](https://classic.suzijay.com/dashboard/posts) 点文章右侧的归档图标，或点击「批量归档」后勾选文章，核对数量后确认。切换筛选或搜索时会清空勾选，单次最多 100 篇。进入「历史归档」可以单篇或批量恢复。选中文章的状态发生变化时，整批操作取消。
+在 [管理台文章列表](https://blog.suzijay.com/dashboard/posts) 点文章右侧的归档图标，或点击「批量归档」后勾选文章，核对数量后确认。切换筛选或搜索时会清空勾选，单次最多 100 篇。进入「历史归档」可以单篇或批量恢复。选中文章的状态发生变化时，整批操作取消。
 
 [历史归档](https://blog.suzijay.com/archive/) 按原发布日期列文。归档后，原编号、别名、图片、已公开译文、评论、阅读数和修订都保留。两个站点的常规列表、标签、站内搜索和首页不展示归档文章。读者和搜索引擎仍能通过公开地址访问。要停止公开，请在编辑器单独确认「撤下」，并检查阅读站的重建结果。
 
@@ -23,7 +30,7 @@
 
 文章页在 1080px 及以上使用左侧常驻目录和右侧正文。滚动时标出当前章节并展开所属小节，点击目录箭头可查看其他章节的小节。小屏幕使用折叠目录，打开后可以浏览完整层级。没有章节标题时正文居中。
 
-文章标题按可用宽度换行。信息行右端显示经典版后台设置的封面，点击可放大。构建时将封面按原比例生成同源 WebP 缩略图和大图，三种语言共用。阅读时只加载缩略图，大图也用于链接分享预览。未设置封面时不显示图片，分享预览沿用默认月面图。
+文章标题按可用宽度换行。信息行右端显示管理台设置的封面，点击可放大。构建时将封面按原比例生成同源 WebP 缩略图和大图，三种语言共用。阅读时只加载缩略图，大图也用于链接分享预览。未设置封面时不显示图片，分享预览沿用默认月面图。
 
 正文中每段首次出现的站外文字链接会显示网站图标。图标按主机名从 [reader/link-icons](../reader/link-icons) 读取，例如 `github.com.png`。微软、知乎和华硕的部分跳转域名沿用所属网站的图标。新域名优先使用构建缓存，缺失时只将公开主机名交给 Google S2 获取图标。失败时保留文字链接。若构建网络无法访问该服务，可将对应的 32 × 32 PNG 放在同一目录。阅读时所有图标与页面同源。
 
@@ -139,8 +146,8 @@ npm run reader:preview
 | `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY` | 两站 | 填项目地址和公开匿名密钥 | 两站指向同一内容库 |
 | `NEXT_PUBLIC_SITE_URL` | Next.js | `http://localhost:3000` | 未指定 `READER_CLASSIC_ORIGIN` 时沿用原站地址 |
 | `NEXT_PUBLIC_READER_URL` | Next.js | 开发模式默认 `http://localhost:4321` | 新版就绪后填 `https://blog.suzijay.com` |
-| `READER_SITE_ORIGIN` | Astro 构建 | 默认 `http://localhost:4321` | `https://blog.suzijay.com` |
-| `READER_CLASSIC_ORIGIN` | Next.js 服务端和 Astro 构建 | 阅读站默认 `http://localhost:3000` | 两站均填 `https://classic.suzijay.com`，用于经典版元数据、站点地图和互动入口 |
+| `READER_SITE_ORIGIN` | Astro 构建和 Pages Worker | 默认 `http://localhost:4321` | `https://blog.suzijay.com` |
+| `READER_CLASSIC_ORIGIN` | Next.js 服务端、Astro 构建和 Pages Worker | 阅读站默认 `http://localhost:3000` | 两站均填 `https://classic.suzijay.com`，用于经典版元数据、站点地图和互动入口 |
 | `READER_RECORD_VIEWS` | Next.js 服务端和 Astro 构建 | 默认 `false` | 统计迁移完成后按需在两边设为 `true` |
 | `READER_SECTIONS_ENABLED` | Next.js 服务端和 Astro 构建 | 默认 `false` | 栏目和站点设置两项迁移完成后，两边同步设为 `true` |
 | `READER_TRANSLATIONS_ENABLED` | Next.js 服务端和 Astro 构建 | 默认 `false` | 译文迁移完成后两边同步设为 `true` |
@@ -176,10 +183,10 @@ npm run reader:preview
 ## 免费托管与切换
 
 1. **保留现站。** 在 Vercel 保持现有 Next.js 项目和 Supabase，先保留旧域名绑定、部署版本和可恢复的内容及附件备份。在旧域名下完成未同步草稿的保存或导出，浏览器本地草稿不会随域名自动迁移。确认经典版新地址和 HTTPS 可用后，再改登录配置。
-2. **核对登录。** 在 [Supabase URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls) 中核对 Site URL 和 Redirect URLs。正式站点的回调路径为 `https://classic.suzijay.com/auth/callback`，本地为 `http://localhost:3000/auth/callback`，需要验证带 `next` 参数的登录和邮件链接。GitHub OAuth App 的 Authorization callback URL 使用 [Supabase 提供的回调地址](https://supabase.com/docs/guides/auth/social-login/auth-github)。新版沿用站内评论，GitHub 和邮箱是两种登录入口，无需 Giscus。
-3. **部署阅读站。** 在 [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) 选择现有 `ZiYan416/Blog` 仓库、生产分支 `master`。从仓库根目录安装依赖，保留开发依赖，使用 Node.js 22.22.0 或更高版本。按[环境变量表](#环境变量)配置 Astro 对应的地址、公开读取配置和开关。构建命令为 `npm run reader:build && npm run reader:verify`，输出目录为 `reader/dist`。只发布校验通过的静态产物。
+2. **核对登录。** 在 [Supabase URL Configuration](https://supabase.com/docs/guides/auth/redirect-urls) 中核对 Site URL 和 Redirect URLs。为站长登录添加 `https://blog.suzijay.com/auth/callback` 和 `https://blog.suzijay.com/auth/callback?next=**`，保留 `https://classic.suzijay.com/auth/callback`、既有参数规则和旧域名回调。开发环境使用 `http://localhost:3000/auth/callback`。核对登录和重置邮件返回的域名及目标路径。GitHub OAuth App 的 Authorization callback URL 使用 [Supabase 提供的回调地址](https://supabase.com/docs/guides/auth/social-login/auth-github)。新版沿用站内评论，GitHub 和邮箱是两种登录入口，无需 Giscus。
+3. **部署阅读站。** 在 [Cloudflare Pages](https://developers.cloudflare.com/pages/get-started/git-integration/) 选择现有 `ZiYan416/Blog` 仓库、生产分支 `master`。从仓库根目录安装依赖，保留开发依赖，使用 Node.js 22.22.0 或更高版本。按[环境变量表](#环境变量)配置 Astro 对应的地址、公开读取配置和开关。构建命令为 `npm run reader:build && npm run reader:verify`，输出目录为 `reader/dist`。在输出目录中保留 [Worker](https://developers.cloudflare.com/pages/functions/advanced-mode/) 和 [路由清单](https://developers.cloudflare.com/pages/functions/routing/)，确认运行时能读取两个站点的源地址。
 4. **绑定独立域名。** 在 Pages 项目中先[添加自定义域名](https://developers.cloudflare.com/pages/configuration/custom-domains/) `blog.suzijay.com`，在现有 Vercel 博客项目中添加 `classic.suzijay.com`。在 DNS 服务商按两个项目给出的目标分别添加 `blog` 和 `classic` 的 CNAME。保持 Lunar 根域、`www`、预览与图床记录不变，检查两个新地址的证书及路由。
-5. **连通两站。** 在 Vercel 生产环境填写与 Pages 相同的 `READER_CLASSIC_ORIGIN`，再将 `NEXT_PUBLIC_READER_URL` 设为阅读站地址。后者控制新版入口、已发布文章的规范链接、互动面板允许嵌入的源和阅读计数来源。为 Pages 的 `master` 分支配置[部署钩子](https://developers.cloudflare.com/pages/configuration/deploy-hooks/)，将私密地址保存在 Vercel 生产环境的 `READER_DEPLOY_HOOK_URL`，重新部署 Next.js。核对同篇互跳、互动面板和分享二维码。
+5. **连通两站。** 在 Vercel 生产环境填写与 Pages 相同的 `READER_CLASSIC_ORIGIN`，再将 `NEXT_PUBLIC_READER_URL` 设为阅读站地址。后者控制正式管理台入口、[Server Actions 允许的来源](https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions)、已发布文章的规范链接、互动面板允许嵌入的源和阅读计数来源。为 Pages 的 `master` 分支配置[部署钩子](https://developers.cloudflare.com/pages/configuration/deploy-hooks/)，将私密地址保存在 Vercel 生产环境的 `READER_DEPLOY_HOOK_URL`，重新部署 Next.js。核对同篇互跳、互动面板和分享二维码。
 6. **保留旧链接。** 保留原有 `lunalbl.com` 和 `www.lunalbl.com` 的入口，验证旧文章编号、别名及查询参数。以后如需迁移旧域名，先评估图片地址、文章内链和登录回调。
 
 使用现有免费额度，关注 [Pages 构建及资源上限](https://developers.cloudflare.com/pages/platform/limits/)。大陆网络的阅读体验需分别在宽带和移动网络实测。
@@ -189,7 +196,7 @@ npm run reader:preview
 
 - **代码更新。** 如果 Pages 能拉取仓库但收不到 Git 推送，在 Vercel 的 Production 环境开启 `READER_DEPLOY_ON_BUILD`。使用 `npm run build` 时，只有 `master` 的生产构建成功后才会触发 Pages 从该分支拉取源码。钩子请求失败会使这次代码构建报错，先检查 Pages 的部署记录再重试。恢复 Git 自动触发后关闭此开关，避免重复构建。开关不影响后台发布文章和手动重建。
 - **正常发布。** 后台保存成功后，公开文章的增改、撤稿、删除、精选状态及关联标签变更可触发重建。仅保存草稿不会把草稿加入静态站。钩子未配置时，需手动构建或在部署平台触发。评论独立更新。
-- **检查状态。** 「已提交新版重建请求」只表示钩子已接受请求。等部署成功后，核对正式域名上的正文、索引和 `/sitemap.xml`。若请求超时，先看部署记录。确认没有进行中的部署后，管理员可在[后台文章列表](https://classic.suzijay.com/dashboard/posts)底部点击「重建新版」，无需重新保存文章。直接修改数据库时也需手动触发。
+- **检查状态。** 「已提交新版重建请求」只表示钩子已接受请求。等部署成功后，核对正式域名上的正文、索引和 `/sitemap.xml`。若请求超时，先看部署记录。确认没有进行中的部署后，管理员可在[后台文章列表](https://blog.suzijay.com/dashboard/posts)底部点击「重建新版」，无需重新保存文章。直接修改数据库时也需手动触发。
 - **构建失败。** 先检查构建日志中的文章编号、公开读取权限和图床响应。空库、分页不完整或正文图片不可用会阻止新构建。上一版静态文件仍可能在线。修复后重新构建，勿把旧的 `dist` 当成本次结果。
 - **撤稿。** 数据库写入成功后，仍需等待新部署生效。确认文章编号、别名、标签、搜索索引和站点地图都已移除对应内容。紧急撤稿时先在平台禁用相关公开访问，排查旧部署、历史索引、插图直链及 CDN 缓存。最后一篇公开文章撤下会触发空站保护，此时需主动停止旧站访问。
 - **回退。** 可以回到已核验的静态部署，先排除会重新公开撤稿内容的版本。若要回到经典版，清空生产环境中的 `NEXT_PUBLIC_READER_URL` 和 `READER_DEPLOY_HOOK_URL`，重新部署 Next.js，再将读者入口指回经典版。域名跳转、图床和登录设置需分别核对。保留新文章和评论，无需回滚整个数据库。

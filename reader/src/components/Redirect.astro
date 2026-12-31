@@ -8,7 +8,7 @@ const { to, locale } = Astro.props
 <html lang={lang[locale]}>
   <head>
     <meta charset="utf-8" />
-    <title>{text[locale].posts} · Suzi Jay</title>
+    <title>{text[locale].posts} · {text[locale].blogTitle}</title>
     <link rel="icon" href="/blog-mark.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/blog-touch.png" />
     <link rel="canonical" href={config.site + to.split('#')[0]} />

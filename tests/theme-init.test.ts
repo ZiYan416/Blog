@@ -35,6 +35,15 @@ describe('theme initialization', () => {
     expect(document.documentElement.style.colorScheme).toBe('dark')
   })
 
+  it.each(['/auth/login', '/dashboard', '/dashboard/posts', '/admin/posts/new'])('uses the reader theme at %s', path => {
+    window.history.replaceState(null, '', path)
+    localStorage.setItem('suzi:theme', 'night')
+    localStorage.setItem('theme', 'light')
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
+    window.eval(THEME_INIT_SCRIPT)
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+  })
+
   it('uses the system preference when no explicit theme is saved', () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
 

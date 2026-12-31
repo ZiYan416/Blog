@@ -8,7 +8,8 @@ import { DataSaverNotice } from "@/features/settings/components/data-saver-notic
 
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin/") || pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return children;
+  if (pathname.startsWith("/admin/") || pathname === "/dashboard" || pathname.startsWith("/dashboard/") ||
+    pathname === "/auth/login" || pathname === "/auth/reset-password") return children;
   if (pathname.startsWith("/interact/")) return <main>{children}</main>;
 
   const isImmersivePage = pathname === "/about";

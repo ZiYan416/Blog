@@ -60,6 +60,7 @@ const eslintConfig = defineConfig([
     "studio-demo/.next/**", "studio-demo/.local/**", "studio-demo/public/**", "studio-demo/next-env.d.ts",
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".wrangler/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
