@@ -35,6 +35,7 @@ export const postAutosaveSnapshotSchema = z
     title: z.string().max(200, "标题不能超过 200 个字符"),
     slug: z.string().max(200, "链接别名不能超过 200 个字符"),
     content: z.string().max(2_000_000, "文章内容过长"),
+    excerpt: z.string().trim().max(500, "搜索摘要不能超过 500 个字符").optional(),
     coverImage: z.string().max(2_048, "封面地址过长"),
     tags: z
       .array(z.string().trim().min(1).max(50))

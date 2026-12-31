@@ -118,6 +118,19 @@
 .writer-options { display: grid; grid-template-columns: minmax(180px,30%) minmax(0,1fr); gap: 5%; }
 .writer-options h3 { font: 19px/1.5 var(--face); min-height: 36px; }
 .writer-options input { height: 40px; font-size: 14px; background: hsl(var(--card)); }
+.writer-search { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); grid-template-columns: 42% minmax(0,1fr); }
+.writer-search small, #excerpt-help { color: var(--muted-ink); font: 13px/1.65 system-ui, sans-serif; }
+.writer-search h3 small { margin-left: auto; }
+.writer-search textarea {
+  display: block; width: 100%; margin: 10px 0 6px; padding: 10px 12px; resize: vertical;
+  border: 1px solid var(--rule); border-radius: 8px; font: inherit; font-size: 15px; line-height: 1.65;
+  background: var(--wash); color: var(--ink);
+}
+.writer-search textarea:focus-visible { outline: 2px solid var(--rust); outline-offset: 2px; }
+.writer-search-result { min-width: 0; overflow-wrap: anywhere; }
+.writer-search-result > div { margin-top: 10px; }
+.writer-search-result strong { display: block; font-weight: 500; font-size: 18px; line-height: 1.5; color: var(--rust); margin: 4px 0; }
+.writer-search-result p { font-size: 14px; line-height: 1.75; color: var(--ink); }
 .writer-picture { display: grid; width: 100%; aspect-ratio: 2; position: relative; place-items: center; border: 1px dashed var(--muted-ink); border-radius: 10px; overflow: hidden; margin: 12px 0; }
 .writer-picture:has(img) { border-style: solid; border-color: var(--rule); }
 .writer-picture span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; color: var(--rust); font-size: 14px; z-index: 1; background: var(--paper); border-radius: 7px; }
@@ -186,6 +199,7 @@
   .writer-modes button span { display: none; }
   .writer-toolrow button { min-width: 38px; min-height: 42px; }
   .writer-options { grid-template-columns: 1fr; gap: 24px; }
+  .writer-search textarea { font-size: 16px; }
   .writer-picture { aspect-ratio: 2.5; }
   .writer-choices button { min-height: 40px; }
   .writer-rich .ProseMirror, .studio .review-sheet .markdown-article { font-size: 16.5px; line-height: 1.9; }

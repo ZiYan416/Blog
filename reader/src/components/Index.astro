@@ -1,5 +1,6 @@
 ---
 import { date } from '../lib/site'
+import { directoryDescription } from '../lib/discovery'
 import EmptyPosts from './EmptyPosts.astro'
 import Entries from './Entries.astro'
 import Shell from './Shell.astro'
@@ -13,6 +14,7 @@ const { tag, locale, history = false } = Astro.props
 const t = text[locale]
 const posts = postsFor(locale, history ? 'history' : 'active')
 const title = history ? t.history : tag ? tagName(locale,tag.name) : t.posts
+const description = directoryDescription(locale, history ? 'history' : tag ? 'tag' : 'posts', title)
 const path = history ? '/archive/' : tag ? '/tag/' + tag.slug : '/post/'
 const visible = tag ? posts.filter(post => post.tags.some(t => t.slug === tag.slug)) : posts
 const groups = years.map(year => ({
@@ -20,7 +22,7 @@ const groups = years.map(year => ({
   posts: visible.filter(p => date(p.created_at).startsWith(year)),
 })).filter(group => group.posts.length)
 ---
-<Shell locale={locale} {title} path={path} classicPath={tag ? path : '/post'}>
+<Shell locale={locale} {title} {description} path={path} classicPath={tag ? path : '/post'}>
   <Directory title={title} count={visible.length ? countLabel(locale,visible.length) : undefined} icon={tag ? 'tags' : 'posts'}>
     <div class="directory-links">
       {!tag && !history && visible.length > 0 && <a href={localPath(locale,'/archive/')}>

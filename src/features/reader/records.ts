@@ -13,6 +13,7 @@ export const publishedRow = z.object({
   featured: z.boolean(),
   archived: z.boolean().optional(),
   created_at: z.iso.datetime({ offset: true }),
+  published_at: z.iso.datetime({ offset: true }).nullable(),
   updated_at: z.iso.datetime({ offset: true }),
   post_tags: z.array(z.object({ tag: z.object({ name: z.string().min(1), slug }) })),
 })
@@ -24,7 +25,15 @@ const translation = z.object({
   title: z.string().min(1),
   excerpt: z.string(),
   content: z.string().min(1),
+  updated_at: z.iso.datetime({ offset: true }),
 })
+
+export function articleDates(row: Pick<z.infer<typeof publishedRow>, 'published_at' | 'created_at' | 'updated_at'>, copy?: { updated_at: string }) {
+  return {
+    created_at: row.published_at ?? row.created_at,
+    updated_at: copy && Date.parse(copy.updated_at) > Date.parse(row.updated_at) ? copy.updated_at : row.updated_at,
+  }
+}
 
 export const translatedRow = publishedRow.extend({
   translation_revision: z.int().positive(),

@@ -11,6 +11,16 @@ const published: EditablePost = {
 }
 
 describe("article review", () => {
+  it("reviews the manual search description and sends null to resume automatic extraction", () => {
+    const manual = prepareArticle({ ...published.snapshot, excerpt: "  作者的摘要  " }, [])
+    const edited = { ...published, snapshot: manual }
+    expect(planPostWrite(published, "publish", manual)).toMatchObject({ payload: { excerpt: "作者的摘要" } })
+    const automatic = { ...manual, excerpt: "" }
+    expect(planPostWrite(edited, "draft", automatic)).toMatchObject({ kind: "revision", snapshot: { excerpt: "" } })
+    expect(compareArticle(manual, automatic)).toMatchObject({ fields: [["搜索摘要", "作者的摘要", "自动提取"]], bodyChanged: false })
+    expect(planPostWrite(edited, "publish", automatic)).toMatchObject({ payload: { excerpt: null } })
+  })
+
   it("uses the reviewed content and the correct base version, even if editor values change", () => {
     const form = { ...published.snapshot, title: " 新题 ", slug: " new-slug ", content: "正文\n第二版 ", tags: ["新标签"] }
     const reviewed = prepareArticle(form, [])

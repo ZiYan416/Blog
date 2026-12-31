@@ -1,11 +1,9 @@
-/**
- * The fields that describe an editor draft.  Derived values such as excerpt
- * and published state deliberately do not belong in a local autosave.
- */
+/** Store the author's override only. An empty excerpt follows the body. */
 export interface PostAutosaveSnapshot {
   title: string
   slug: string
   content: string
+  excerpt?: string
   coverImage: string
   tags: string[]
 }
@@ -47,6 +45,7 @@ export function normalizePostAutosaveSnapshot(
     title: typeof input?.title === "string" ? input.title.trim() : "",
     slug: typeof input?.slug === "string" ? input.slug.trim() : "",
     content: typeof input?.content === "string" ? input.content : "",
+    ...(typeof input?.excerpt === "string" && { excerpt: input.excerpt.trim() }),
     coverImage:
       typeof input?.coverImage === "string" ? input.coverImage.trim() : "",
     tags: [...new Set(tags)].sort(),
@@ -66,6 +65,7 @@ export function serializePostAutosaveSnapshot(
     title: normalized.title,
     slug: normalized.slug,
     content: normalized.content,
+    excerpt: normalized.excerpt || "",
     coverImage: normalized.coverImage,
     tags: normalized.tags,
   })
@@ -93,6 +93,7 @@ export function isMeaningfulPostAutosaveSnapshot(
     normalized.title ||
       normalized.slug ||
       normalized.content.trim() ||
+      normalized.excerpt ||
       normalized.coverImage ||
       normalized.tags.length,
   )

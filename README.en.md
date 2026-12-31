@@ -53,7 +53,7 @@ This repository contains the Astro reading site, the Next.js 16 classic site and
 - **Full-Stack Type Safety**: TypeScript + Supabase generated types, ensuring end-to-end data safety.
 - **Accounts** — The owner manages content. Readers can sign in with GitHub or email to comment.
 - **High Performance**: Next.js React Server Components (RSC), server-side Markdown rendering, streamed comments, and on-demand resource loading.
-- **SEO Friendly**: Automatically generates Sitemap, Robots config, and JSON-LD structured data for perfect search engine crawling.
+- **[Search and citations](docs/reader.md#搜索与引用)** — Preview the opening paragraph or write a custom description. Publishing updates the sitemap, language links, and structured data. Archived posts keep their original URLs.
 
 ## ⚡ Performance
 

@@ -1,6 +1,7 @@
 ---
-import type { ReaderPost } from '../lib/content'
-import { lang, locales, localPath, text, type Locale } from '../lib/i18n'
+import type { ReaderCard } from '../../../src/features/reader/publication'
+import { authorName, directoryPaths, structuredData } from '../lib/discovery'
+import { lang, locales, localPath, tagName, text, type Locale } from '../lib/i18n'
 import { ClientRouter } from 'astro:transitions'
 import PageFrame from './PageFrame.astro'
 import '../styles/global.css'
@@ -10,18 +11,24 @@ interface Props {
   description?: string
   path?: string
   classicPath?: string
-  article?: number
-  cover?: ReaderPost['cover']
+  article?: ReaderCard
   locale?: Locale
   noindex?: boolean
 }
-const { locale='zh', path='/', classicPath=path, article, cover, noindex } = Astro.props
+const { locale='zh', path='/', classicPath=path, article } = Astro.props
+const cover = article?.cover
+const image = config.site + (cover?.src ?? '/moon.webp')
 const t = text[locale]
 const { description=t.description } = Astro.props
 const title = Astro.props.title ? Astro.props.title+' · '+t.blogTitle : t.blogTitle
-const fallback = article !== undefined && !hasVersion(locale, article)
+const fallback = article !== undefined && !hasVersion(locale, article.public_id)
+const noindex = Astro.props.noindex || (!article && !directoryPaths(Astro.locals.site).includes(path))
 const canonical = config.site + localPath(fallback ? 'zh' : locale, path)
-const alternatives = locales.filter(code => article === undefined || hasVersion(code,article))
+const alternatives = (noindex || fallback) ? [] : locales.filter(code => !article || hasVersion(code,article.public_id))
+const ogLocale = { zh:'zh_CN', en:'en_US', ja:'ja_JP' }
+const schema = !noindex && !fallback && (path === '/' || article)
+  ? JSON.stringify(structuredData(Astro.locals.site,locale,description,article)).replaceAll('<','\\u003c')
+  : undefined
 const fonts = config.fonts.map((file, i) => {
   // The live reading subset only contains Han characters. Emoji and punctuation
   // in a greeting should fall through to the device font without fetching it.
@@ -37,20 +44,35 @@ const fonts = config.fonts.map((file, i) => {
     <ClientRouter fallback="swap" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    {fallback && <meta name="robots" content="noindex,follow" />}
-    {!noindex && !fallback && alternatives.map(code => <link rel="alternate" hreflang={lang[code]} href={config.site + localPath(code,path)} />)}
+    <meta name="author" content={authorName} />
+    <meta name="robots" content={noindex || fallback ? 'noindex,follow' : 'max-image-preview:large'} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {alternatives.map(code => <link rel="alternate" hreflang={lang[code]} href={config.site + localPath(code,path)} />)}
+    {alternatives.length > 0 && <link rel="alternate" hreflang="x-default" href={config.site + path} />}
+    {schema && <script is:inline type="application/ld+json" set:html={schema}></script>}
     <meta property="og:site_name" content={t.blogTitle} />
+    <meta property="og:locale" content={ogLocale[fallback ? 'zh' : locale]} />
+    {alternatives.filter(code => code !== locale).map(code => <meta property="og:locale:alternate" content={ogLocale[code]} />)}
     <meta property="og:title" content={title} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:url" content={canonical} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={config.site + (cover?.src ?? '/moon.webp')} />
-    {cover && <>
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content={cover ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    {article && <>
+      <meta property="article:author" content={config.settings.links.home} />
+      <meta property="article:published_time" content={article.created_at} />
+      <meta property="article:modified_time" content={article.updated_at} />
+      {article.tags.map(tag => <meta property="article:tag" content={tagName(fallback ? 'zh' : locale,tag.name)} />)}
+    </>}
+    {cover && article && <>
       {cover.width && <meta property="og:image:width" content={String(cover.width)} />}
       {cover.height && <meta property="og:image:height" content={String(cover.height)} />}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:image" content={config.site + cover.src} />
+      <meta property="og:image:alt" content={article.title} />
+      <meta name="twitter:image:alt" content={article.title} />
     </>}
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/blog-mark.svg" type="image/svg+xml" />

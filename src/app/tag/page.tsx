@@ -2,6 +2,9 @@ import { createClient } from '@/lib/supabase/server'
 import { getAllTags } from '@/features/tags/actions'
 import { TagManager } from '@/features/tags/components/tag-manager'
 import { TagList } from '@/features/tags/components/tag-list'
+import { readerUrl } from '@/lib/reader-url'
+
+export const metadata = readerUrl('/') ? { robots: { index: false, follow: true } } : {}
 
 export default async function TagsPage() {
   const supabase = await createClient()

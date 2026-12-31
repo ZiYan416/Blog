@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createPublicClient } from "@/lib/supabase/public";
 import { absoluteSiteUrl } from "@/lib/site-config";
+import { readerUrl } from "@/lib/reader-url";
 import { getPostPath } from "@/features/posts/post-path";
 
 export const revalidate = 3600;
@@ -8,6 +9,10 @@ export const revalidate = 3600;
 const STATIC_PATHS = ["/", "/post", "/tag", "/about", "/privacy"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // In a split deployment the reader owns post and directory URLs.
+  if (readerUrl("/")) {
+    return ["/about", "/privacy", "/privacy/countlife"].map(path => ({ url: absoluteSiteUrl(path) }));
+  }
   const supabase = createPublicClient();
   const [postsResult, tagsResult] = await Promise.all([
     supabase
